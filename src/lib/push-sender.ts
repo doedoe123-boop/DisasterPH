@@ -7,6 +7,7 @@ import {
   type PushSubscriptionRecord,
 } from "@/lib/push-subscription-store";
 import { isAllowedPushEndpoint } from "@/lib/push-destination";
+import { alertUrl } from "@/lib/alert-url";
 
 const PUSH_TIMEOUT_MS = 10_000;
 
@@ -23,6 +24,18 @@ export interface PushDispatchResult {
   expired: number;
   blocked: number;
   results: PushSendResult[];
+}
+
+/**
+ * Closed-tab push is on only when the deployment sets
+ * NEXT_PUBLIC_BACKGROUND_PUSH=on and both VAPID keys. Otherwise the cron
+ * route still checks PHIVOLCS but sends nothing.
+ */
+export function pushConfigured(): boolean {
+  return (
+    process.env.NEXT_PUBLIC_BACKGROUND_PUSH === "on" &&
+    Boolean(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY)
+  );
 }
 
 function configureWebPush() {
@@ -44,7 +57,7 @@ function payloadForAlert(alert: AlertEvent) {
   return JSON.stringify({
     title: alert.incidentTitle,
     body: alert.message,
-    url: `/?incident=${encodeURIComponent(alert.incidentId)}`,
+    url: alertUrl(alert.incidentId),
     incidentId: alert.incidentId,
     region: alert.incidentRegion,
     severity: alert.incidentSeverity,

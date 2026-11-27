@@ -71,14 +71,26 @@ const TSUNAMI_TTL_MS = process.env.NODE_ENV === "production" ? 60_000 : 30_000;
 let tsunamiLast = 0;
 let tsunamiInFlight: Promise<void> | null = null;
 
-function ensureFreshTsunami(now: number): Promise<void> {
+function ensureFreshTsunami(now: number, minAgeMs = TSUNAMI_TTL_MS): Promise<void> {
   if (tsunamiInFlight) return tsunamiInFlight;
-  if (now - tsunamiLast < TSUNAMI_TTL_MS) return Promise.resolve();
+  if (now - tsunamiLast < minAgeMs) return Promise.resolve();
   tsunamiInFlight = ingestTsunami().finally(() => {
     tsunamiLast = Date.now();
     tsunamiInFlight = null;
   });
   return tsunamiInFlight;
+}
+
+/** Least time between forced checks (the every-minute cron route). */
+const TSUNAMI_FORCE_MIN_MS = 20_000;
+
+/**
+ * Check PHIVOLCS Tsunami Information now, for the cron route that sends
+ * closed-tab pushes. Joins a check already running; at most one forced
+ * check per 20 seconds however often the route is called.
+ */
+export function refreshTsunamiNow(): Promise<void> {
+  return ensureFreshTsunami(Date.now(), TSUNAMI_FORCE_MIN_MS);
 }
 
 /** PHIVOLCS Tsunami Information; replaceable in tests. */

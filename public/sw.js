@@ -229,23 +229,25 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
-  const targetUrl = event.notification.data?.url || "/";
+  // Only same-site paths (the event's page); anything else opens the home page.
+  const raw = event.notification.data?.url;
+  const targetUrl = typeof raw === "string" && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/";
 
   event.waitUntil(
     self.clients
       .matchAll({ type: "window", includeUncontrolled: true })
-      .then((clients) => {
-        // Focus an existing tab if one is open
+      .then(async (clients) => {
+        // Reuse an open DisasterPH tab: show the event's page there.
         for (const client of clients) {
-          if (new URL(client.url).pathname === "/" && "focus" in client) {
-            client.postMessage({
-              type: "notification-click",
-              url: targetUrl,
-            });
-            return client.focus();
+          if ("navigate" in client && "focus" in client) {
+            try {
+              const navigated = await client.navigate(targetUrl);
+              if (navigated) return navigated.focus();
+            } catch {
+              // Not controlled by this worker: open a new window below.
+            }
           }
         }
-        // Otherwise open a new window
         return self.clients.openWindow(targetUrl);
       }),
   );

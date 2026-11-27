@@ -3,7 +3,7 @@
 Everything a visitor sees is either **copied from an agency** (PHIVOLCS, PAGASA,
 NASA EONET, USGS) or **computed by DisasterPH**. This list covers the second
 kind: what we compute, from what, where in the code, and what it is based on.
-Review it whenever a rule changes. Last reviewed: 2026-11-30 (PHIVOLCS volcano advisories).
+Review it whenever a rule changes. Last reviewed: 2026-11-30 (closed-tab tsunami push and Telegram channel).
 
 Legend for "Basis":
 - **Official**: follows a published agency rule or table (source linked).
@@ -103,6 +103,7 @@ uses these four words. They exist to sort and colour events consistently.
 | Tsunami bulletin on an earthquake | PHIVOLCS's latest readable Tsunami Information for a listed earthquake within 10 minutes and 150 km of it (PHIVOLCS revises times and locations) | `phivolcs-tsunami.ts` `tsunamiForQuake` | Ours (matching); the bulletin is official |
 | Tsunami warning shown for | 24 hours after the bulletin was issued; bulletins of earthquakes from the last 7 days are read (each once) | `phivolcs-tsunami.ts` `TSUNAMI_SHOW_MS`, `TSUNAMI_RECENT_MS` | Ours |
 | Newer tsunami bulletin as a PDF | When the latest bulletin is a PDF only, the earlier HTML bulletin is shown as earlier ("may be out of date") with the PDF linked; DisasterPH does not read PDFs | `phivolcs-tsunami.ts` `fetchPhivolcsTsunami`, `tsunami-info.tsx` | Official links; the note is ours |
+| Closed-tab tsunami push | Each PHIVOLCS Tsunami Warning or Advisory naming Philippine areas, pushed once per bulletin (a newer PDF-only bulletin is a new push), to every browser with closed-tab alerts on, for the whole country (saved places never leave the device); not pushed if issued more than 3 hours ago; "Critical only" alert setting gets warnings only | `src/lib/tsunami-push.ts` `tsunamiPushAlerts`, `TSUNAMI_PUSH_MAX_AGE_MS`; `src/app/api/cron/tsunami/route.ts` | Ours; the text is PHIVOLCS's heading and recommended action |
 | Tsunami check frequency | Every minute (other sources every 3 minutes); pages poll every minute | `src/lib/ingest/scheduler.ts` `TSUNAMI_TTL_MS` | Ours |
 | Tsunami marker and "your area" | Marker at the middle of the coastal provinces PHIVOLCS names (card: not an exact location); "your area" and saved places by their regions; never hidden by area, tab or layer filters | `phivolcs-tsunami.ts`, `disasterph-command.tsx` | Ours (display); the provinces are PHIVOLCS's |
 | Rainfall warning title and heading | The provinces in PAGASA's own words with the towns it lists in brackets left out ("Quezon, Rizal and Laguna"); titles name at most three, then "and N more". The card keeps PAGASA's full list (with towns) under "Areas named by PAGASA". Hashtag names ("#CamarinesNorte") are written with spaces ("Camarines Norte") | `pagasa-rain.ts` `provincesOnly`, `shortAreaList`, `dehash` | Ours (shortening); names official |
