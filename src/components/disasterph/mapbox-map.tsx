@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { CommunityReport, Incident } from "@/types/incident";
 import {
@@ -26,7 +26,8 @@ import {
   type BaseMapState,
 } from "@/lib/map-fallback";
 import { TERRAIN_CONFIG, TERRAIN_SOURCE, disableTerrain, enableTerrain } from "@/lib/terrain";
-import { focusZoom, isInView, mapPadding, popoverFitsBesideZone, zonePadding } from "@/lib/map-camera";
+import { POPOVER_SIDE_ROOM, focusZoom, isInView, mapPadding, popoverFitsBesideZone, zonePadding } from "@/lib/map-camera";
+import { centredOnQuake, offshoreContextBounds } from "@/lib/quake-context";
 import { displayRegion } from "@/lib/geo/ph-regions";
 import { eventLabel, severityText, t } from "@/lib/i18n";
 import { useLocale } from "@/hooks/useLocale";
@@ -211,6 +212,16 @@ export default function MapLibreMapComponent({
   useEffect(() => {
     incidentsRef.current = incidents;
   }, [incidents]);
+  // A chosen far-offshore earthquake is drawn on its own (never clustered), so
+  // the camera can show it with land around it (see quake-context.ts).
+  const pickedQuakeId = useMemo(() => {
+    const chosen = selectedIncidentId ? incidents.find((i) => i.id === selectedIncidentId) : undefined;
+    return chosen && offshoreContextBounds(chosen) ? chosen.id : null;
+  }, [incidents, selectedIncidentId]);
+  const pickedQuakeRef = useRef<string | null>(null);
+  useEffect(() => {
+    pickedQuakeRef.current = pickedQuakeId;
+  }, [pickedQuakeId]);
   // Cluster label word ("max" / "pinakamalakas") for layers re-added after a style swap.
   const clusterWord = t(locale).common.legend.clusterMax;
   const clusterWordRef = useRef(clusterWord);
@@ -355,7 +366,7 @@ export default function MapLibreMapComponent({
         map.once("styledata", () => {
           applySky(map);
           applyBaseLabels(map);
-          addAllSourcesAndLayers(map, incidentsRef.current, clusterWordRef.current, zoneLabelRef.current);
+          addAllSourcesAndLayers(map, incidentsRef.current, clusterWordRef.current, zoneLabelRef.current, pickedQuakeRef.current);
           syncUserLayers(map, userLayersRef.current.places, userLayersRef.current.location);
           // Style swaps drop sources; restore terrain if it was on (base map only).
           if (terrainRef.current && TERRAIN_CONFIG && baseStateRef.current === "normal") {
@@ -478,9 +489,9 @@ export default function MapLibreMapComponent({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
-    ensureEventLayers(map, incidents, clusterWord);
-    setEventData(map, incidents);
-  }, [incidents, mapReady, clusterWord]);
+    ensureEventLayers(map, incidents, clusterWord, pickedQuakeId);
+    setEventData(map, incidents, pickedQuakeId);
+  }, [incidents, mapReady, clusterWord, pickedQuakeId]);
 
   // Taps and hover on markers and clusters (registered once per map).
   useEffect(() => {
@@ -557,7 +568,7 @@ export default function MapLibreMapComponent({
     if (!map || !mapReady) return;
     const set = (id: string | null, key: "selected" | "hover", value: boolean) => {
       if (!id) return;
-      const source = sourceFor(incidentsRef.current.find((i) => i.id === id));
+      const source = sourceFor(incidentsRef.current.find((i) => i.id === id), pickedQuakeId);
       if (source && map.getSource(source)) map.setFeatureState({ source, id }, { [key]: value });
     };
     const shown = shownStateRef.current;
@@ -574,7 +585,7 @@ export default function MapLibreMapComponent({
     }
     if (map.getLayer("hazard-zone-label")) map.setFilter("hazard-zone-label", ["==", ["get", "id"], selected ?? ""]);
     // incidents: a refresh re-creates features, so state is re-applied.
-  }, [selectedIncidentId, hoveredIncidentId, incidents, mapReady]);
+  }, [selectedIncidentId, hoveredIncidentId, incidents, mapReady, pickedQuakeId]);
 
   // ── Hover preview: a small popup for a hovered marker other than the chosen one ──
   useEffect(() => {
@@ -614,8 +625,9 @@ export default function MapLibreMapComponent({
   const chosenLat = chosen?.latitude;
   const chosenZoneKm = chosen ? pdzRadiusKm(chosen) : 0;
   const hasPopover = Boolean(popover);
-  // A volcano with a danger zone: the popover sits beside the circle (to its
-  // right) instead of over it, when the map is wide enough.
+  // Wide maps: the popover sits beside the marker (to its right) instead of
+  // above it, so it gets the map's full height; beside a volcano's danger
+  // zone it clears the circle.
   const popoverSideRef = useRef(false);
   useEffect(() => {
     const map = mapRef.current;
@@ -627,7 +639,7 @@ export default function MapLibreMapComponent({
       setPopoverNode(null);
       return;
     }
-    const side = chosenZoneKm > 0 && popoverFitsBesideZone(map.getContainer().clientWidth, leftInsetRef.current);
+    const side = popoverFitsBesideZone(map.getContainer().clientWidth, leftInsetRef.current);
     if (popoverRef.current && popoverSideRef.current !== side) {
       popoverRef.current.remove();
       popoverRef.current = null;
@@ -662,9 +674,14 @@ export default function MapLibreMapComponent({
     const popup = popoverRef.current;
     if (!map || !popup || !popoverNode || chosenLng === undefined || chosenLat === undefined) return;
     const side = popoverSideRef.current;
-    // Beside a zone: keep the popover just outside the circle at any zoom.
+    // Beside a zone: keep the popover just outside the circle at any zoom;
+    // beside a marker: clear of the marker and its selection ring.
     const besideZone = () => {
       if (!side) return;
+      if (chosenZoneKm <= 0) {
+        popup.setOffset(30);
+        return;
+      }
       const y = map.project([chosenLng, chosenLat]).y;
       const edge = map.project([chosenLng, chosenLat + chosenZoneKm / 111]).y;
       popup.setOffset(Math.round(Math.abs(y - edge)) + 14);
@@ -746,6 +763,31 @@ export default function MapLibreMapComponent({
     const lngLat: [number, number] = [incident.longitude, incident.latitude];
     const { clientWidth: w, clientHeight: h } = map.getContainer();
     const padding = mapPadding(w, h, leftInsetRef.current, bottomInsetRef.current, topInsetRef.current);
+    // Wide maps: keep the popover's place, right of the marker, clear too.
+    // The popover is centred on the marker vertically: keep the marker away
+    // from the top and bottom edges too.
+    if (popoverSideRef.current) {
+      padding.right += POPOVER_SIDE_ROOM;
+      padding.top += 120;
+      padding.bottom += 120;
+    }
+    const reduceMotionNow = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Far offshore: zoomed in on the epicentre the map is all sea. Show the
+    // quake with the town PHIVOLCS measures from (the quake is drawn on its
+    // own, so zooming out does not hide it in a cluster).
+    const context = offshoreContextBounds(incident);
+    if (context) {
+      userMovedRef.current = true;
+      // The quake at mid-height: room for a popover beside it, and on phones
+      // clear of the card's top edge.
+      map.fitBounds(centredOnQuake(context, incident.latitude), {
+        padding: zonePadding(w, h, leftInsetRef.current, bottomInsetRef.current, topInsetRef.current, popoverSideRef.current),
+        maxZoom: QUAKE_SPLIT_ZOOM,
+        duration: reduceMotionNow ? 0 : 800,
+        essential: false,
+      });
+      return;
+    }
     // An earthquake inside a cluster isn't visible on its own: zoom in far
     // enough for the cluster to split.
     const zoneKm = pdzRadiusKm(incident);
@@ -1249,8 +1291,8 @@ function syncTyphoonTracks(map: MlMap, incidents: Incident[]) {
   }
 }
 
-function addAllSourcesAndLayers(map: MlMap, incidents: Incident[], clusterWord: string, zoneLabel: string) {
-  ensureEventLayers(map, incidents, clusterWord);
+function addAllSourcesAndLayers(map: MlMap, incidents: Incident[], clusterWord: string, zoneLabel: string, pickedId: string | null) {
+  ensureEventLayers(map, incidents, clusterWord, pickedId);
   syncHazardZones(map, incidents, zoneLabel);
   syncTyphoonTracks(map, incidents);
 }

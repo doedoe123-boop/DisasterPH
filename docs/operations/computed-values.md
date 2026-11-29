@@ -3,7 +3,7 @@
 Everything a visitor sees is either **copied from an agency** (PHIVOLCS, PAGASA,
 NASA EONET, USGS) or **computed by DisasterPH**. This list covers the second
 kind: what we compute, from what, where in the code, and what it is based on.
-Review it whenever a rule changes. Last reviewed: 2026-11-27 (PHIVOLCS tsunami information).
+Review it whenever a rule changes. Last reviewed: 2026-11-29 (far-offshore earthquake framing, popover beside markers).
 
 Legend for "Basis":
 - **Official**: follows a published agency rule or table (source linked).
@@ -84,6 +84,8 @@ uses these four words. They exist to sort and colour events consistently.
 | Volcano danger-zone circle | Radius from the PHIVOLCS bulletin's Permanent Danger Zone (accepted only if more than 0 and at most 30 km); no circle if the bulletin gives none (e.g. Taal). Drawn as a 64-point great-circle ring on the same sphere as the inside/outside distance. When chosen: stronger fill and outline, the label "{n} km Permanent Danger Zone (PHIVOLCS)" just inside its top, and the camera fits the whole circle in the clear part of the map (popover beside it on wide screens) | `src/lib/danger-zone.ts` `pdzRadiusKm`, `zoneRing`; `src/components/disasterph/mapbox-map.tsx` `syncHazardZones`; `src/lib/map-camera.ts` `zonePadding` | Official radius, our circle drawing |
 | Storm track line | NASA EONET positions; dashed where EONET marks them as forecast | `mapbox-map.tsx` `syncTyphoonTracks` | Official (NASA EONET) |
 | Earthquake marker | Circle sized by magnitude, magnitude written on it, ring colour = our severity label | `src/lib/map-event-layers.ts` | Official magnitude; ring colour ours |
+| Far-offshore earthquake framing | A chosen offshore PHIVOLCS earthquake 40 km or more from the town PHIVOLCS measures from: the map shows the quake and that town (worked back from PHIVOLCS's own "346 km S 21° E of ..."), quake at mid-height, up to zoom 9; the quake is drawn on its own (not clustered) while chosen, and a cluster's "max M" line next to it is hidden | `src/lib/quake-context.ts` `offshoreContextBounds`, `OFFSHORE_CONTEXT_MIN_KM`; `src/lib/map-event-layers.ts` `QUAKE_PICKED_SOURCE` | Ours (display); distance and bearing are PHIVOLCS's |
+| Chosen-event popover (wide maps) | Beside the marker (to its right), centred on it vertically, when the map leaves at least 260 px after 360 px for the popover; the camera keeps 120 px above and below the marker; phones keep the bottom card | `src/lib/map-camera.ts` `popoverFitsBesideZone`, `POPOVER_SIDE_ROOM`; `mapbox-map.tsx` | Ours |
 | Earthquake clusters | Nearby quakes grouped (MapLibre clustering, radius 38 px, none from zoom 9); label = count and largest magnitude | `src/lib/map-event-layers.ts` | Ours (display); magnitudes official |
 | Volcano marker | Triangle with the PHIVOLCS alert level number; colour per level 1-5 | `src/lib/map-event-layers.ts` | Official level; colours ours |
 | Tropical cyclone marker | Circle with the highest PAGASA wind signal number ("TC" if none) | `src/lib/map-event-layers.ts` | Official signal |
