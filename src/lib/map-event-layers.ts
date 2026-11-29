@@ -33,6 +33,11 @@ import { HAZARD_COLORS, SEVERITY_RING } from "@/lib/mapbox";
 
 export const QUAKE_SOURCE = "events-quakes";
 export const STATUS_SOURCE = "events-status";
+/**
+ * The chosen far-offshore earthquake, drawn on its own (never clustered), so
+ * the map can zoom out far enough to show land without hiding it.
+ */
+export const QUAKE_PICKED_SOURCE = "events-quake-picked";
 
 const L = {
   quakeHit: "events-quake-hit",
@@ -48,12 +53,17 @@ const L = {
   quakeRing: "events-quake-selected-ring",
   statusRing: "events-status-selected-ring",
   clusterBlock: "events-cluster-block",
+  pickedRing: "events-picked-selected-ring",
+  pickedHit: "events-picked-hit",
+  picked: "events-picked",
+  pickedBlock: "events-picked-block",
+  pickedLabel: "events-picked-label",
 } as const;
 
 /** Layers a tap or hover is tested against, topmost first. */
-export const EVENT_HIT_LAYERS = [L.statusHit, L.quakeHit, L.clusterHit];
+export const EVENT_HIT_LAYERS = [L.statusHit, L.pickedHit, L.quakeHit, L.clusterHit];
 /** Visible layers (for checks that read what is drawn). */
-export const EVENT_VISIBLE_LAYERS = [L.status, L.quake, L.cluster];
+export const EVENT_VISIBLE_LAYERS = [L.status, L.picked, L.quake, L.cluster];
 
 /** PHIVOLCS alert levels 1-5: each visibly distinct (and numbered). */
 export const VOLCANO_LEVEL_COLORS = ["#9ca3af", "#facc15", "#fb923c", "#f05a28", "#dc2626", "#7f1d1d"];
@@ -74,7 +84,8 @@ export const QUAKE_SPLIT_ZOOM = 9;
 /** Is this earthquake drawn on its own right now (not inside a cluster)? */
 export function quakeShownAlone(map: MlMap, id: string): boolean {
   if (!map.getLayer(L.quake)) return true;
-  return map.queryRenderedFeatures({ layers: [L.quake], filter: ["==", ["get", "id"], id] }).length > 0;
+  const layers = [L.quake, L.picked].filter((layer) => map.getLayer(layer));
+  return map.queryRenderedFeatures({ layers, filter: ["==", ["get", "id"], id] }).length > 0;
 }
 
 /** Opacity by age: solid in the last hour, fainter as quakes get older. */
@@ -121,19 +132,21 @@ function statusKind(incident: Incident): { icon: string; label: string } {
 const SEVERITY_RANK: Record<string, number> = { advisory: 0, watch: 1, warning: 2, critical: 3 };
 
 /** GeoJSON for both sources. Only plain values from the feed go into properties. */
-export function eventCollections(incidents: Incident[], now: number = Date.now()): {
+export function eventCollections(incidents: Incident[], now: number = Date.now(), pickedId: string | null = null): {
   quakes: GeoJSON.FeatureCollection;
   statuses: GeoJSON.FeatureCollection;
+  picked: GeoJSON.FeatureCollection;
 } {
   const quakes: GeoJSON.Feature[] = [];
   const statuses: GeoJSON.Feature[] = [];
+  const picked: GeoJSON.Feature[] = [];
   for (const i of incidents) {
     if (!Number.isFinite(i.latitude) || !Number.isFinite(i.longitude)) continue;
     const geometry: GeoJSON.Point = { type: "Point", coordinates: [i.longitude, i.latitude] };
     const rank = SEVERITY_RANK[i.severity] ?? 0;
     if (i.event_type === "earthquake") {
       const mag = Number(i.metadata.magnitude);
-      quakes.push({
+      (i.id === pickedId ? picked : quakes).push({
         type: "Feature",
         geometry,
         properties: {
@@ -164,6 +177,7 @@ export function eventCollections(incidents: Incident[], now: number = Date.now()
   return {
     quakes: { type: "FeatureCollection", features: quakes },
     statuses: { type: "FeatureCollection", features: statuses },
+    picked: { type: "FeatureCollection", features: picked },
   };
 }
 
@@ -319,8 +333,8 @@ export function firstLabelLayer(map: MlMap): string | undefined {
  * Add sources, icons and layers (idempotent; call again after a style
  * swap). `largestLabel` is the localized "max" word for cluster labels.
  */
-export function ensureEventLayers(map: MlMap, incidents: Incident[], largestLabel: string): void {
-  const data = eventCollections(incidents);
+export function ensureEventLayers(map: MlMap, incidents: Incident[], largestLabel: string, pickedId: string | null = null): void {
+  const data = eventCollections(incidents, Date.now(), pickedId);
   addIcons(map);
   if (!map.getSource(QUAKE_SOURCE)) {
     map.addSource(QUAKE_SOURCE, {
@@ -333,6 +347,9 @@ export function ensureEventLayers(map: MlMap, incidents: Incident[], largestLabe
       clusterMaxZoom: QUAKE_SPLIT_ZOOM - 1,
       clusterProperties: { maxMag: ["max", ["coalesce", ["get", "mag"], 0]] },
     });
+  }
+  if (!map.getSource(QUAKE_PICKED_SOURCE)) {
+    map.addSource(QUAKE_PICKED_SOURCE, { type: "geojson", data: data.picked, promoteId: "id" });
   }
   if (!map.getSource(STATUS_SOURCE)) {
     map.addSource(STATUS_SOURCE, { type: "geojson", data: data.statuses, promoteId: "id" });
@@ -384,44 +401,50 @@ export function ensureEventLayers(map: MlMap, incidents: Incident[], largestLabe
     },
     paint: { "text-color": "#111827", "text-halo-color": "#ffffff", "text-halo-width": 1.6 } });
 
-  // Single earthquakes
+  // Single earthquakes (and, above them, the chosen far-offshore one)
   // The chosen event: a bold orange ring (links the marker to its card).
   const selectedOpacity: ExpressionSpecification = ["case", ["boolean", ["feature-state", "selected"], false], 1, 0];
-  add({ id: L.quakeRing, type: "circle", source: QUAKE_SOURCE, filter: single,
-    paint: {
-      "circle-radius": ["+", QUAKE_RADIUS, 7],
-      "circle-color": "rgba(0,0,0,0)",
-      "circle-stroke-color": "#f97316",
-      "circle-stroke-width": 4,
-      "circle-stroke-opacity": selectedOpacity,
-    } });
-  add({ id: L.quakeHit, type: "circle", source: QUAKE_SOURCE, filter: single,
-    paint: { "circle-radius": ["max", 22, ["+", QUAKE_RADIUS, 8]], "circle-opacity": 0, "circle-stroke-opacity": 0 } });
-  add({ id: L.quake, type: "circle", source: QUAKE_SOURCE, filter: single,
-    layout: { "circle-sort-key": ["coalesce", ["get", "mag"], 0] },
-    paint: {
-      "circle-radius": ["+", QUAKE_RADIUS, ["*", emphasis, 2]],
-      "circle-color": HAZARD_COLORS.earthquake,
-      "circle-stroke-color": ["case", ["==", emphasis, 1], "#ffffff", ["get", "ring"]],
-      "circle-stroke-width": ["+", 2, ["*", emphasis, 1.5]],
-      // Selected or hovered quakes are always solid.
-      "circle-opacity": ["case", ["==", emphasis, 1], 1, AGE_OPACITY],
-      "circle-stroke-opacity": ["case", ["==", emphasis, 1], 1, AGE_OPACITY],
-    } });
-  add({ id: L.quakeBlock, type: "symbol", source: QUAKE_SOURCE, filter: single,
-    layout: {
-      "icon-image": "ev-blocker",
-      "icon-size": ["/", ["*", 2, ["+", QUAKE_RADIUS, 3]], BLOCK_PX],
-      "icon-allow-overlap": true, "icon-ignore-placement": false,
-    } });
-  add({ id: L.quakeLabel, type: "symbol", source: QUAKE_SOURCE, filter: single,
-    layout: {
-      "text-field": ["get", "label"],
-      "text-font": FONT, "text-size": ["interpolate", ["linear"], ["coalesce", ["get", "mag"], 3], 3, 10, 5, 12, 7, 14],
-      "symbol-sort-key": ["-", 0, ["coalesce", ["get", "mag"], 0]],
-      "text-allow-overlap": true, "text-ignore-placement": true,
-    },
-    paint: { "text-color": "#111827", "text-opacity": ["max", 0.75, AGE_OPACITY] } });
+  // blockPx: extra room the marker keeps clear of other labels (the chosen
+  // offshore quake also keeps a nearby cluster's "max M" line off it).
+  const singleQuakeLayers = (source: string, ids: { ring: string; hit: string; circle: string; block: string; label: string }, blockPx = 3) => {
+    add({ id: ids.ring, type: "circle", source, filter: single,
+      paint: {
+        "circle-radius": ["+", QUAKE_RADIUS, 7],
+        "circle-color": "rgba(0,0,0,0)",
+        "circle-stroke-color": "#f97316",
+        "circle-stroke-width": 4,
+        "circle-stroke-opacity": selectedOpacity,
+      } });
+    add({ id: ids.hit, type: "circle", source, filter: single,
+      paint: { "circle-radius": ["max", 22, ["+", QUAKE_RADIUS, 8]], "circle-opacity": 0, "circle-stroke-opacity": 0 } });
+    add({ id: ids.circle, type: "circle", source, filter: single,
+      layout: { "circle-sort-key": ["coalesce", ["get", "mag"], 0] },
+      paint: {
+        "circle-radius": ["+", QUAKE_RADIUS, ["*", emphasis, 2]],
+        "circle-color": HAZARD_COLORS.earthquake,
+        "circle-stroke-color": ["case", ["==", emphasis, 1], "#ffffff", ["get", "ring"]],
+        "circle-stroke-width": ["+", 2, ["*", emphasis, 1.5]],
+        // Selected or hovered quakes are always solid.
+        "circle-opacity": ["case", ["==", emphasis, 1], 1, AGE_OPACITY],
+        "circle-stroke-opacity": ["case", ["==", emphasis, 1], 1, AGE_OPACITY],
+      } });
+    add({ id: ids.block, type: "symbol", source, filter: single,
+      layout: {
+        "icon-image": "ev-blocker",
+        "icon-size": ["/", ["*", 2, ["+", QUAKE_RADIUS, blockPx]], BLOCK_PX],
+        "icon-allow-overlap": true, "icon-ignore-placement": false,
+      } });
+    add({ id: ids.label, type: "symbol", source, filter: single,
+      layout: {
+        "text-field": ["get", "label"],
+        "text-font": FONT, "text-size": ["interpolate", ["linear"], ["coalesce", ["get", "mag"], 3], 3, 10, 5, 12, 7, 14],
+        "symbol-sort-key": ["-", 0, ["coalesce", ["get", "mag"], 0]],
+        "text-allow-overlap": true, "text-ignore-placement": true,
+      },
+      paint: { "text-color": "#111827", "text-opacity": ["max", 0.75, AGE_OPACITY] } });
+  };
+  singleQuakeLayers(QUAKE_SOURCE, { ring: L.quakeRing, hit: L.quakeHit, circle: L.quake, block: L.quakeBlock, label: L.quakeLabel });
+  singleQuakeLayers(QUAKE_PICKED_SOURCE, { ring: L.pickedRing, hit: L.pickedHit, circle: L.picked, block: L.pickedBlock, label: L.pickedLabel }, 40);
 
   // Volcanoes, cyclones, other (above earthquakes)
   add({ id: L.statusRing, type: "circle", source: STATUS_SOURCE,
@@ -454,15 +477,20 @@ export function ensureEventLayers(map: MlMap, incidents: Incident[], largestLabe
     } });
 }
 
-export function setEventData(map: MlMap, incidents: Incident[]): void {
-  const data = eventCollections(incidents);
+export function setEventData(map: MlMap, incidents: Incident[], pickedId: string | null = null): void {
+  const data = eventCollections(incidents, Date.now(), pickedId);
   (map.getSource(QUAKE_SOURCE) as GeoJSONSource | undefined)?.setData(data.quakes);
+  (map.getSource(QUAKE_PICKED_SOURCE) as GeoJSONSource | undefined)?.setData(data.picked);
+  // A cluster right behind the chosen quake: its "max M5.4" line would read
+  // as the chosen quake's. While one is chosen, cluster lines give way to it.
+  if (map.getLayer(L.clusterMax)) map.setLayoutProperty(L.clusterMax, "text-allow-overlap", data.picked.features.length === 0);
   (map.getSource(STATUS_SOURCE) as GeoJSONSource | undefined)?.setData(data.statuses);
 }
 
 /** Which source holds an event (for feature-state). */
-export function sourceFor(incident: Incident | undefined): string | null {
+export function sourceFor(incident: Incident | undefined, pickedId: string | null = null): string | null {
   if (!incident) return null;
+  if (incident.id === pickedId) return QUAKE_PICKED_SOURCE;
   return incident.event_type === "earthquake" ? QUAKE_SOURCE : STATUS_SOURCE;
 }
 
@@ -471,7 +499,7 @@ export function eventAt(map: MlMap, point: { x: number; y: number }): MapGeoJSON
   const layers = EVENT_HIT_LAYERS.filter((id) => map.getLayer(id));
   if (layers.length === 0) return null;
   const hits = map.queryRenderedFeatures([point.x, point.y], { layers });
-  // Order by our layer priority: statuses, then single quakes, then clusters.
+  // Order by our layer priority: statuses, the chosen offshore quake, single quakes, then clusters.
   // Within a layer, hit areas can overlap (two quakes a kilometre apart):
   // take the marker whose centre is nearest the tap.
   const distance = (f: MapGeoJSONFeature) => {
