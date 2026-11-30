@@ -3,7 +3,7 @@
 Everything a visitor sees is either **copied from an agency** (PHIVOLCS, PAGASA,
 NASA EONET, USGS) or **computed by DisasterPH**. This list covers the second
 kind: what we compute, from what, where in the code, and what it is based on.
-Review it whenever a rule changes. Last reviewed: 2026-11-30 (closed-tab tsunami push and Telegram channel).
+Review it whenever a rule changes. Last reviewed: 2026-11-30 (province shapes for warning areas).
 
 Legend for "Basis":
 - **Official**: follows a published agency rule or table (source linked).
@@ -108,6 +108,7 @@ uses these four words. They exist to sort and colour events consistently.
 | Tsunami check frequency | Every minute (other sources every 3 minutes); pages poll every minute | `src/lib/ingest/scheduler.ts` `TSUNAMI_TTL_MS` | Ours |
 | Tsunami marker and "your area" | Marker at the middle of the coastal provinces PHIVOLCS names (card: not an exact location); "your area" and saved places by their regions; never hidden by area, tab or layer filters | `phivolcs-tsunami.ts`, `disasterph-command.tsx` | Ours (display); the provinces are PHIVOLCS's |
 | Rainfall warning title and heading | The provinces in PAGASA's own words with the towns it lists in brackets left out ("Quezon, Rizal and Laguna"); titles name at most three, then "and N more". The card keeps PAGASA's full list (with towns) under "Areas named by PAGASA". Hashtag names ("#CamarinesNorte") are written with spaces ("Camarines Norte") | `pagasa-rain.ts` `provincesOnly`, `shortAreaList`, `dehash` | Ours (shortening); names official |
+| Province shapes (for shading warning areas) | One shape per province from PSGC boundaries (faeldon/philippines-json-maps, PSGC as of 31 Dec 2023), simplified (Douglas-Peucker 0.005°, about 0.5 km; 4 decimals); "Metro Manila" is the four NCR districts merged; a name matches shapes as follows: a province or its island/old name -> that province, "Maguindanao" -> del Norte and del Sur, a city named on its own -> none. Fetched only when something is shaded (Phase 2 onwards) | `scripts/build-ph-provinces.mjs` -> `public/map/ph-provinces.geojson`; `src/lib/geo/ph-provinces.ts` `ProvinceMatch.psgcs`; `src/lib/map-province-areas.ts` | Official boundaries (simplified by us); the name matching is ours |
 | Rainfall warning marker | One per warning level, at the average position of the listed provinces (each province's centre = the average of its town positions); the card says it is not an exact location and has no "Open in Maps" | `pagasa-rain.ts` `placeOf`, `provinceCentroid` | Ours (display); the provinces are PAGASA's |
 | River basin provinces | Which provinces each of the 18 basins and 4 dam sub-basins covers, used for the marker and for "your area". **From general geography, not from PAGASA; verify** | `pagasa-rain.ts` `BASIN_PROVINCES` | Ours (unverified lookup); the card says so |
 | Rainfall/flood "your area" and saved places | The regions of the provinces PAGASA lists ("warning_regions"), like a typhoon's wind-signal regions | `src/lib/event-regions.ts` `namedRegions` | Ours (province to region), provinces official |
