@@ -1,6 +1,7 @@
 "use client";
 
 import { noCycloneConfirmed, noRainConfirmed } from "@/lib/source-freshness";
+import { getRainAreasPrefServer, readRainAreasPref, setRainAreasPref, subscribeRainAreasPref } from "@/lib/rain-areas-pref";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
@@ -130,6 +131,9 @@ export function DisasterPHCommand({ initial, initialView = {} }: { initial?: Inc
       ? (Object.fromEntries(LAYER_KEYS.map((k) => [k, initialView.layers!.includes(k)])) as Record<LayerKey, boolean>)
       : { earthquake: true, volcano: true, typhoon: true, flood: true, other: true },
   );
+  // Shade rainfall warning areas (Layers panel; on by default, remembered in this browser).
+  const rainAreas = useSyncExternalStore(subscribeRainAreasPref, readRainAreasPref, getRainAreasPrefServer);
+  const changeRainAreas = setRainAreasPref;
   // List order: newest first (default) or highest level first.
   const [sort, setSort] = useState<ListSort>("newest");
   // The saved-places panel (opened from the area bar or the map's "My places").
@@ -554,6 +558,8 @@ export function DisasterPHCommand({ initial, initialView = {} }: { initial?: Inc
           >
             <CommandMap
               incidents={mapIncidents}
+              sourceStatuses={sourceStatuses}
+              showRainAreas={rainAreas && layers.flood}
               toolbar={
                 <MapToolbar
                   locale={locale}
@@ -565,6 +571,8 @@ export function DisasterPHCommand({ initial, initialView = {} }: { initial?: Inc
                   onLayer={(key, on) => setLayers((l) => ({ ...l, [key]: on }))}
                   counts={layerCounts}
                   hasOther={layerCounts.other > 0}
+                  rainAreas={rainAreas}
+                  onRainAreas={changeRainAreas}
                 />
               }
               communityReports={[]}

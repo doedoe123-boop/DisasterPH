@@ -434,7 +434,8 @@ export function rainIncidents(pageKey: string, url: string, product: RainProduct
   const part = `rain:${pageKey}`;
   if (product.kind === "warning" && product.levels.length) {
     return product.levels.flatMap((lvl) => {
-      const where = placeOf(findProvinces(provinceText(lvl.areas)));
+      const matches = findProvinces(provinceText(lvl.areas));
+      const where = placeOf(matches);
       if (!where) return [];
       const ext = `rain-${pageKey}-${lvl.level.toLowerCase()}`;
       const provinces = provincesOnly(lvl.areas);
@@ -455,6 +456,8 @@ export function rainIncidents(pageKey: string, url: string, product: RainProduct
           warning_level: LEVEL_WORD[lvl.level],
           level_areas: lvl.areas,
           level_provinces: provinces,
+          // Province shapes to shade (public/map/ph-provinces.geojson ids), comma-separated.
+          province_psgcs: [...new Set(matches.flatMap((m) => m.psgcs))].join(","),
           hazard: lvl.hazard,
         }),
       }];

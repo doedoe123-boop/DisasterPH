@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import type { CommunityReport, Incident } from "@/types/incident";
+import type { CommunityReport, Incident, SourceStatus } from "@/types/incident";
 import {
   PH_BOUNDS,
   DEFAULT_CAMERA,
@@ -28,6 +28,9 @@ import {
 import { TERRAIN_CONFIG, TERRAIN_SOURCE, disableTerrain, enableTerrain } from "@/lib/terrain";
 import { POPOVER_SIDE_ROOM, focusZoom, isInView, mapPadding, popoverFitsBesideZone, zonePadding } from "@/lib/map-camera";
 import { centredOnQuake, offshoreContextBounds } from "@/lib/quake-context";
+import { areaAt, areaCollection, rainAreas, syncAreaLayers } from "@/lib/map-area-layers";
+import { loadProvinceAreas, type ProvinceAreas } from "@/lib/map-province-areas";
+import { formatPHT } from "@/lib/source-info";
 import { displayRegion } from "@/lib/geo/ph-regions";
 import { eventLabel, severityText, t } from "@/lib/i18n";
 import { useLocale } from "@/hooks/useLocale";
@@ -83,7 +86,13 @@ interface Props {
   onBaseMapChange?: (state: BaseMapState) => void;
   /** Changes when the reader asks to try the base map again. */
   baseMapRetry?: number;
+  /** Source health: shaded areas turn faint ("last known") when PAGASA is not current. */
+  sourceStatuses?: SourceStatus[];
+  /** Shade the provinces under PAGASA rainfall warnings (Layers panel). */
+  showRainAreas?: boolean;
 }
+
+const NO_SOURCES: SourceStatus[] = [];
 
 const NO_PLACES: SavedPlace[] = [];
 
@@ -157,6 +166,8 @@ export default function MapLibreMapComponent({
   onAddPlace,
   onBaseMapChange,
   baseMapRetry = 0,
+  sourceStatuses = NO_SOURCES,
+  showRainAreas = true,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
@@ -208,6 +219,8 @@ export default function MapLibreMapComponent({
   const { locale } = useLocale();
   const mapCopy = t(locale).map;
   const incidentsRef = useRef(incidents);
+  // Rainfall warning areas drawn now (re-added after a style swap).
+  const areaDataRef = useRef<GeoJSON.FeatureCollection>({ type: "FeatureCollection", features: [] });
   // Read later by the theme-change handler; updated after commit, not during render.
   useEffect(() => {
     incidentsRef.current = incidents;
@@ -367,6 +380,7 @@ export default function MapLibreMapComponent({
           applySky(map);
           applyBaseLabels(map);
           addAllSourcesAndLayers(map, incidentsRef.current, clusterWordRef.current, zoneLabelRef.current, pickedQuakeRef.current);
+          if (areaDataRef.current.features.length) syncAreaLayers(map, areaDataRef.current, selectedIdRef.current || null);
           syncUserLayers(map, userLayersRef.current.places, userLayersRef.current.location);
           // Style swaps drop sources; restore terrain if it was on (base map only).
           if (terrainRef.current && TERRAIN_CONFIG && baseStateRef.current === "normal") {
@@ -493,6 +507,49 @@ export default function MapLibreMapComponent({
     setEventData(map, incidents, pickedQuakeId);
   }, [incidents, mapReady, clusterWord, pickedQuakeId]);
 
+  // ── Rainfall warning areas (provinces PAGASA names), below the markers ──
+  // The province shapes are fetched only once something needs shading.
+  const [provinceShapes, setProvinceShapes] = useState<ProvinceAreas | null>(null);
+  const areas = useMemo(
+    () => (showRainAreas ? rainAreas(incidents, sourceStatuses) : []),
+    [showRainAreas, incidents, sourceStatuses],
+  );
+  useEffect(() => {
+    if (areas.length === 0 || provinceShapes) return;
+    let cancelled = false;
+    loadProvinceAreas()
+      .then((shapes) => {
+        if (!cancelled) setProvinceShapes(shapes);
+      })
+      .catch(() => {
+        // No shapes (offline before they were ever loaded): the markers still show.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [areas.length, provinceShapes]);
+  const areaData = useMemo(() => areaCollection(areas, provinceShapes), [areas, provinceShapes]);
+  useEffect(() => {
+    areaDataRef.current = areaData;
+  }, [areaData]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    // Nothing to shade and nothing drawn yet: add no layers at all.
+    if (areaData.features.length === 0 && !map.getSource("hazard-areas")) return;
+    syncAreaLayers(map, areaData, selectedIncidentId || null);
+  }, [areaData, mapReady, selectedIncidentId]);
+  // Text for the area tooltip, read by the long-lived hover handler.
+  const areaCopyRef = useRef({ tooltip: "", lastKnown: "", asOf: null as string | null });
+  useEffect(() => {
+    const rain = sourceStatuses.find((x) => x.source === "PAGASA_RAIN");
+    areaCopyRef.current = {
+      tooltip: mapCopy.rainAreaTooltip,
+      lastKnown: mapCopy.areaLastKnown,
+      asOf: rain?.last_success_at ?? null,
+    };
+  }, [mapCopy, sourceStatuses]);
+
   // Taps and hover on markers and clusters (registered once per map).
   useEffect(() => {
     const map = mapRef.current;
@@ -502,7 +559,13 @@ export default function MapLibreMapComponent({
 
     const onClick = async (e: { point: { x: number; y: number } }) => {
       const hit = eventAt(map, e.point);
-      if (!hit) return;
+      if (!hit) {
+        // A shaded province: open its rainfall warning (markers take priority).
+        const area = areaAt(map, e.point);
+        const warning = area && incidentsRef.current.find((i) => i.id === area.incidentId);
+        if (warning) onSelectRef.current(warning);
+        return;
+      }
       const props = hit.properties ?? {};
       if (props.cluster) {
         // Zoom in until the cluster splits.
@@ -520,9 +583,34 @@ export default function MapLibreMapComponent({
       const incident = incidentsRef.current.find((i) => i.id === props.id);
       if (incident) onSelectRef.current(incident);
     };
-    const onMove = (e: { point: { x: number; y: number } }) => {
+    let areaTip: MlPopup | null = null;
+    const hideAreaTip = () => {
+      areaTip?.remove();
+      areaTip = null;
+    };
+    const onMove = (e: { point: { x: number; y: number }; lngLat: { lng: number; lat: number } }) => {
       const hit = eventAt(map, e.point);
-      map.getCanvas().style.cursor = hit ? "pointer" : "";
+      const area = hit ? null : areaAt(map, e.point);
+      map.getCanvas().style.cursor = hit || area ? "pointer" : "";
+      const ml = mlRef.current;
+      if (area && ml) {
+        const copy = areaCopyRef.current;
+        const node = document.createElement("div");
+        node.className = "area-tooltip";
+        // Text only (textContent): province names and levels never become markup.
+        const line = document.createElement("p");
+        line.textContent = copy.tooltip.replace("{province}", area.name).replace("{level}", area.level);
+        node.appendChild(line);
+        if (area.stale && copy.asOf) {
+          const note = document.createElement("p");
+          note.textContent = copy.lastKnown.replace("{time}", formatPHT(copy.asOf));
+          node.appendChild(note);
+        }
+        areaTip ??= new ml.Popup({ closeButton: false, closeOnClick: false, offset: 12, className: "bantay-popup", maxWidth: "260px", focusAfterOpen: false }).addTo(map);
+        areaTip.setLngLat([e.lngLat.lng, e.lngLat.lat]).setDOMContent(node);
+      } else {
+        hideAreaTip();
+      }
       const id = hit && !hit.properties?.cluster ? String(hit.properties?.id) : null;
       if (id !== hovered) {
         hovered = id;
@@ -532,6 +620,7 @@ export default function MapLibreMapComponent({
     const canvas = map.getCanvas();
     const onLeave = () => {
       canvas.style.cursor = "";
+      hideAreaTip();
       if (hovered) {
         hovered = null;
         onHoverRef.current(null);
@@ -544,6 +633,7 @@ export default function MapLibreMapComponent({
       map.off("click", onClick);
       map.off("mousemove", onMove);
       canvas.removeEventListener("mouseleave", onLeave);
+      hideAreaTip();
     };
   }, [mapReady]);
 

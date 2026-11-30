@@ -97,6 +97,14 @@ export function MapLegend({ locale }: { locale: Locale }) {
             <span>{copy.rain}</span>
           </li>
           <li className="flex items-center gap-2">
+            <span aria-hidden className="flex w-[22px] shrink-0 items-center justify-center gap-px">
+              {(["ev-rain-red", "ev-rain-orange", "ev-rain-yellow"] as const).map((k) => (
+                <span key={k} className="inline-block h-[12px] w-[7px] rounded-[2px] border" style={{ background: `${RAIN_COLORS[k]}55`, borderColor: RAIN_COLORS[k] }} />
+              ))}
+            </span>
+            <span>{copy.rainArea}</span>
+          </li>
+          <li className="flex items-center gap-2">
             <span
               aria-hidden
               className="inline-flex h-[20px] w-[22px] shrink-0 items-center justify-center rounded-[5px] text-[8.5px] font-bold text-white"
