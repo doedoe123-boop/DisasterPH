@@ -227,6 +227,8 @@ export const copy = {
         tsunamiNewerPdf: "PHIVOLCS has issued Tsunami Information No. {n}, which DisasterPH can't read (it is a PDF). Open it now: the text here is from No. {old} and may be out of date.",
         tsunamiOpenNewer: "Open Tsunami Information No. {n} (PDF)",
         tsunamiRead: "Read the PHIVOLCS bulletin",
+        volcanoAdvisory: "PHIVOLCS advisory",
+        volcanoAdvisoryRead: "Read the PHIVOLCS advisory",
         tsunamiShowDetails: "Show areas and times",
         tsunamiHideDetails: "Hide areas and times",
         tsunamiNewerShort: "A newer bulletin (No. {n}) is a PDF: open it from the details.",
@@ -887,6 +889,8 @@ export const copy = {
         tsunamiNewerPdf: "Naglabas ang PHIVOLCS ng Tsunami Information Blg. {n}, na hindi mabasa ng DisasterPH (PDF ito). Buksan ito ngayon: mula sa Blg. {old} ang nakasulat dito at maaaring luma na.", // NEEDS NATIVE REVIEW
         tsunamiOpenNewer: "Buksan ang Tsunami Information Blg. {n} (PDF)", // NEEDS NATIVE REVIEW
         tsunamiRead: "Basahin ang bulletin ng PHIVOLCS", // NEEDS NATIVE REVIEW
+        volcanoAdvisory: "Advisory ng PHIVOLCS", // NEEDS NATIVE REVIEW
+        volcanoAdvisoryRead: "Basahin ang advisory ng PHIVOLCS", // NEEDS NATIVE REVIEW
         tsunamiShowDetails: "Ipakita ang mga lugar at oras", // NEEDS NATIVE REVIEW
         tsunamiHideDetails: "Itago ang mga lugar at oras", // NEEDS NATIVE REVIEW
         tsunamiNewerShort: "PDF ang mas bagong bulletin (Blg. {n}): buksan ito sa detalye.", // NEEDS NATIVE REVIEW

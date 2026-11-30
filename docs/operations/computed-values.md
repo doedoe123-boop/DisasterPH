@@ -3,7 +3,7 @@
 Everything a visitor sees is either **copied from an agency** (PHIVOLCS, PAGASA,
 NASA EONET, USGS) or **computed by DisasterPH**. This list covers the second
 kind: what we compute, from what, where in the code, and what it is based on.
-Review it whenever a rule changes. Last reviewed: 2026-11-30 ("none" only from a recent read of the source).
+Review it whenever a rule changes. Last reviewed: 2026-11-30 (PHIVOLCS volcano advisories).
 
 Legend for "Basis":
 - **Official**: follows a published agency rule or table (source linked).
@@ -68,6 +68,7 @@ uses these four words. They exist to sort and colour events consistently.
 | Volcano bulletin date | Shown as a date only ("Bulletin of Nov 25, 2026"); stored time is midnight PHT and never shown | `src/lib/event-time.ts` `dateOnlyBulletin` | Official date; the midnight time is ours and hidden |
 | Ages ("5h ago") | Now minus the source's time | `src/lib/incidents.ts` `formatRelativeTime` | Ours |
 | Volcano bulletin "stale" flag | Bulletin older than 2 days | `phivolcs-volcano.ts` `BULLETIN_STALE_MS` | Ours (bulletins are daily) |
+| Volcano advisory on the card | PHIVOLCS volcano advisories (e.g. a lahar advisory) listed before the daily bulletin are shown in PHIVOLCS's words with their issue time for 2 days after issue; the daily bulletin (up to the 3 newest links tried) still gives the level, danger zone and hazards; if no daily bulletin can be read, the volcano source is shown as having problems | `phivolcs-volcano.ts` `parseVolcanoAdvisory`, `ADVISORY_SHOW_MS`, `MAX_LINKS_TRIED` | Official text; the 2-day window is ours |
 | Typhoon bulletin "stale" flag | Bulletin older than 9 hours | `pagasa.ts` `TC_BULLETIN_STALE_MS` | Ours (PAGASA issues every 3 to 6 hours) |
 | Rainfall warning "stale" flag and cut-off | Older than 4 hours: flagged ("PAGASA may have issued a newer one"); older than 24 hours: not shown | `pagasa-rain.ts` `RAIN_STALE_MS`, `RAIN_MAX_AGE_MS` | Ours (PAGASA issues the next warning within about 3 hours) |
 | River basin time | The basin page's "ISSUED AT" when there is one; otherwise when DisasterPH first saw the status, labelled "First seen by DisasterPH" (the status table and PDF bulletins carry no time DisasterPH can read) | `pagasa-rain.ts` `basinIncidents` | Official when issued; first-seen time ours |
