@@ -5,7 +5,7 @@ import { ServiceWorkerRegistrar } from "@/components/disasterph/sw-registrar";
 import { ServerLocaleProvider } from "@/hooks/useLocale";
 import { LOCALE_KEY, normalizeLocale } from "@/lib/i18n";
 import { THEME_KEY, type Theme } from "@/lib/theme";
-import { SITE_DESCRIPTION, SITE_TITLE } from "@/lib/site-meta";
+import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/site-meta";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   // not whether people there are okay.
   title: SITE_TITLE,
   description: SITE_DESCRIPTION,
-  metadataBase: new URL("https://disaster-ph.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   openGraph: {
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,

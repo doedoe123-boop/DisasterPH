@@ -1,4 +1,4 @@
-# Closed-tab tsunami alerts (background Web Push)
+# Tsunami alerts outside the page: Web Push and Telegram
 
 DisasterPH can push PHIVOLCS Tsunami Warnings and Advisories to browsers even
 when DisasterPH is closed. It is **off** until every step below is done.
@@ -55,6 +55,37 @@ you want to try it without touching production.
    `"push":"not_configured"` means a variable from step 4 is missing. A 401
    means the header is wrong, and a 503 means `CRON_SECRET` is unset or too
    short.
+
+## Telegram channel
+
+The same route posts each new PHIVOLCS tsunami warning or advisory to a
+Telegram channel, once. It works without Web Push (only steps 1, 3, 5 and 6
+above are needed, plus the two variables below).
+
+1. Create a bot with @BotFather. Keep its token secret.
+2. Create a channel and add the bot as an administrator with only "Post
+   Messages" allowed. Say in the channel description that it is an
+   unofficial relay that may be delayed.
+3. Vercel environment variables (Production), then redeploy:
+
+   | Name | Value |
+   |---|---|
+   | `TELEGRAM_BOT_TOKEN` | the bot token (server only; never `NEXT_PUBLIC_`) |
+   | `TELEGRAM_CHANNEL_ID` | `@channelname`, or the numeric id (`-100...`) of a private channel |
+
+4. Use a separate bot and a private channel for testing (`.env.local`,
+   which git ignores), never the public channel.
+
+Posts are plain text: PHIVOLCS's heading and recommended action, the areas,
+the time issued, a link to the PHIVOLCS bulletin (or its newer PDF), a link
+to the event on DisasterPH, and "Unofficial relay; may be delayed". The
+route response says `"telegram":"on"` when both variables are set and
+well formed. A failed post is retried the next minute after network
+trouble or a Telegram server error; a rejected post (for example the bot is
+no longer in the channel) is not repeated: check the bot's admin rights.
+
+To stop posting, remove `TELEGRAM_BOT_TOKEN` and redeploy. To replace a
+leaked token, use @BotFather's /revoke, then update Vercel.
 
 ## Turning it off
 

@@ -91,6 +91,8 @@ export function tsunamiPushAlerts(incidents: Incident[], now = Date.now()): Aler
       generatedAt: new Date(now).toISOString(),
       updatedAt: incident.updated_at,
       message: clip(parts.filter(Boolean).join(" ")),
+      // The newer PDF bulletin when there is one, else the bulletin read.
+      sourceUrl: String((m.newer_pdf_no != null ? m.newer_pdf_url : m.bulletin_url) ?? "") || undefined,
     }];
   });
 }
