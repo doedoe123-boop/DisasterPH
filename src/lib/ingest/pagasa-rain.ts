@@ -96,6 +96,21 @@ function provinceText(text: string): string {
   return text.replace(/\([^)]*\)/g, " ");
 }
 
+/**
+ * PAGASA's own province words without the towns it lists in brackets:
+ * "Quezon(Infanta, General Nakar, ...), Rizal(Tanay, ...) and Laguna(...)"
+ * -> "Quezon, Rizal and Laguna".
+ */
+export function provincesOnly(areas: string): string {
+  return provinceText(areas).replace(/\s+/g, " ").replace(/\s+([,.;])/g, "$1").trim();
+}
+
+/** For titles: at most three names, then "and N more" (PAGASA's words otherwise). */
+export function shortAreaList(provinces: string): string {
+  const names = provinces.split(/,\s*|\s+and\s+/).map((n) => n.trim()).filter(Boolean);
+  return names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : provinces;
+}
+
 /* ── Regional rainfall warnings and advisories ── */
 
 export type RainLevelName = "RED" | "ORANGE" | "YELLOW";
@@ -125,6 +140,23 @@ export interface RainProduct {
 export type RainPageState = "none" | "active" | "unknown";
 
 const PRODUCT_HEADER = /^(Heavy Rainfall Warning|Rainfall Advisory)\s*No\.?\s*(\d+)?\s*(#\S+)?/i;
+/** Other products that can share the rainfall tab (they end a rainfall bulletin). */
+const OTHER_HEADER = /^(Thunderstorm (Watch|Advisory|Information)|Special Forecast|Impact[- ]Based Forecast)\b/i;
+/**
+ * A warning level line. Offices write it two ways:
+ * "YELLOW WARNING LEVEL: Quezon(...)" and "Red Warning: #CamarinesNorte".
+ */
+const LEVEL_LINE = /^(RED|ORANGE|YELLOW)\s+WARNING(?:\s+LEVEL)?\s*:\s*(.+?)\.?$/i;
+
+/**
+ * Some offices write places as hashtags without spaces ("#CamarinesNorte",
+ * "#Isabela(SanMariano, IlaganCity)"): back to "Camarines Norte",
+ * "Isabela(San Mariano, Ilagan City)". Lines without a hashtag are unchanged.
+ */
+export function dehash(line: string): string {
+  if (!/#[A-Za-z]/.test(line)) return line;
+  return line.replace(/#([A-Za-z])/g, "$1").replace(/([a-zñ])([A-Z])/g, "$1 $2");
+}
 
 export function parseRegionalRain(html: string): { state: RainPageState; product: RainProduct | null } {
   const clean = stripNoise(html);
@@ -144,8 +176,8 @@ export function parseRegionalRain(html: string): { state: RainPageState; product
     else unreadable = true;
     cur = null;
   };
-  for (const line of lines) {
-    const header = line.match(PRODUCT_HEADER);
+  for (const raw of lines) {
+    const header = raw.match(PRODUCT_HEADER);
     if (header) {
       finish();
       cur = {
@@ -160,18 +192,25 @@ export function parseRegionalRain(html: string): { state: RainPageState; product
       };
       continue;
     }
+    // A thunderstorm watch (or similar) after the rainfall bulletin ends it.
+    if (OTHER_HEADER.test(raw)) {
+      finish();
+      continue;
+    }
     if (!cur) continue;
     const c: RainProduct = cur;
+    const line = dehash(raw);
     let m: RegExpMatchArray | null;
     if ((m = line.match(/^Weather System:\s*(.+)$/i))) c.weatherSystem = m[1].trim();
-    else if ((m = line.match(/^Issued at:\s*(.+)$/i))) c.issuedAt = parseIssuedAt(m[1]) ?? "";
-    else if ((m = line.match(/^(RED|ORANGE|YELLOW) WARNING LEVEL:\s*(.+?)\.?$/i)))
+    // "Issued at: 11:00 AM, 30 November 2026" or "Issued at 11:00 AM 30 November 2026"
+    else if ((m = line.match(/^Issued at:?\s*(.+)$/i))) c.issuedAt = parseIssuedAt(m[1]) ?? "";
+    else if ((m = line.match(LEVEL_LINE)))
       c.levels.push({ level: m[1].toUpperCase() as RainLevelName, areas: m[2].trim(), hazard: null });
     else if ((m = line.match(/^ASSOCIATED HAZARD:\s*(.+)$/i))) {
       const last = c.levels[c.levels.length - 1];
       if (last && !last.hazard) last.hazard = m[1].trim();
     } else if (/advised to/i.test(line) && !c.advice) c.advice = line;
-    else if (/^For more information/i.test(line)) continue;
+    else if (/^For more information/i.test(line) || /^As of today, there is no /i.test(line)) continue;
     else c.body.push(line);
   }
   finish();
@@ -398,11 +437,13 @@ export function rainIncidents(pageKey: string, url: string, product: RainProduct
       const where = placeOf(findProvinces(provinceText(lvl.areas)));
       if (!where) return [];
       const ext = `rain-${pageKey}-${lvl.level.toLowerCase()}`;
+      const provinces = provincesOnly(lvl.areas);
       return [{
         ...base,
         id: `PAGASA:${ext}`,
         external_id: ext,
-        title: `Heavy Rainfall Warning (${LEVEL_WORD[lvl.level]}) · ${lvl.areas}`,
+        // Provinces only: PAGASA may list every town in brackets (kept in level_areas).
+        title: `Heavy Rainfall Warning (${LEVEL_WORD[lvl.level]}) · ${shortAreaList(provinces)}`,
         description: [lvl.hazard, product.advice].filter(Boolean).join(" "),
         latitude: where.lat,
         longitude: where.lon,
@@ -413,6 +454,7 @@ export function rainIncidents(pageKey: string, url: string, product: RainProduct
           product: "rainfall_warning",
           warning_level: LEVEL_WORD[lvl.level],
           level_areas: lvl.areas,
+          level_provinces: provinces,
           hazard: lvl.hazard,
         }),
       }];

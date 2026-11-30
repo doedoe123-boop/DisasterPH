@@ -89,7 +89,7 @@ export function statusParts(incidents: Incident[], sources: SourceStatus[], now:
   return {
     tsunamis,
     rainTop: top
-      ? { level: String(top.metadata.warning_level), areas: String(top.metadata.level_areas ?? ""), more: rain.length - 1 }
+      ? { level: String(top.metadata.warning_level), areas: String(top.metadata.level_provinces ?? top.metadata.level_areas ?? ""), more: rain.length - 1 }
       : null,
     basins: [...basinMap].map(([status, names]) => ({ status, names })),
     weatherAdvisory: rainSource?.weather_advisory?.number ?? null,
