@@ -53,12 +53,29 @@ export interface ProvinceMatch {
   /** Province (or alias target) named in the text. */
   province: string;
   region: string;
+  /**
+   * PSGC codes of the shapes in public/map/ph-provinces.geojson that this
+   * name covers: one province; "Metro Manila" -> the NCR shape;
+   * "Maguindanao" -> del Norte and del Sur. Empty for a city named on its
+   * own (e.g. "Davao City"), so a city never shades a whole province or region.
+   */
+  psgcs: number[];
 }
+
+/** The "Metro Manila" shape uses the NCR region code (the four districts merged). */
+export const NCR_PSGC = 1300000000;
+
+/** Shapes for names that match a region rather than one province (see ALIASES). */
+const REGION_ALIAS_SHAPES: Record<string, string[] | "ncr"> = {
+  "Metro Manila": "ncr",
+  "Maguindanao": ["Maguindanao del Norte", "Maguindanao del Sur"],
+};
 
 interface Pattern {
   term: string;
   province: string;
   region: string;
+  psgcs: number[];
 }
 
 const PATTERNS: Pattern[] = (() => {
@@ -68,13 +85,19 @@ const PATTERNS: Pattern[] = (() => {
     term: p.name,
     province: p.name,
     region: REGION_BY_PSGC.get(p.regionPsgc) ?? "",
+    psgcs: [p.psgc],
   }));
   for (const [term, target] of Object.entries(ALIASES)) {
     if (target.startsWith("@")) {
-      out.push({ term, province: term, region: target.slice(1) });
+      const shapes = REGION_ALIAS_SHAPES[term];
+      const psgcs =
+        shapes === "ncr"
+          ? [NCR_PSGC]
+          : (shapes ?? []).map((name) => byName.get(name)?.psgc).filter((c): c is number => c !== undefined);
+      out.push({ term, province: term, region: target.slice(1), psgcs });
     } else {
       const p = byName.get(target);
-      if (p) out.push({ term, province: p.name, region: REGION_BY_PSGC.get(p.regionPsgc) ?? "" });
+      if (p) out.push({ term, province: p.name, region: REGION_BY_PSGC.get(p.regionPsgc) ?? "", psgcs: [p.psgc] });
     }
   }
   // Longest first, so "Southern Leyte" wins over "Leyte" and "South
@@ -93,7 +116,7 @@ export function findProvinces(text: string): ProvinceMatch[] {
   for (const p of PATTERNS) {
     const re = new RegExp(`(?<![A-Za-z])${escape(p.term)}(?![A-Za-z])`, "gi");
     rest = rest.replace(re, (match, offset: number) => {
-      found.push({ province: p.province, region: p.region, at: offset });
+      found.push({ province: p.province, region: p.region, psgcs: p.psgcs, at: offset });
       // Mask the match so shorter names inside it don't match again.
       return " ".repeat(match.length);
     });
@@ -102,7 +125,7 @@ export function findProvinces(text: string): ProvinceMatch[] {
   return found
     .sort((a, b) => a.at - b.at)
     .filter((f) => !seen.has(f.province) && seen.add(f.province))
-    .map(({ province, region }) => ({ province, region }));
+    .map(({ province, region, psgcs }) => ({ province, region, psgcs }));
 }
 
 /** Distinct regions named in free text. */
