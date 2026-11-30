@@ -18,6 +18,9 @@ export interface MapToolbarProps {
   counts: Record<LayerKey, number>;
   /** Show the "Other (NASA EONET)" row only when such events exist. */
   hasOther: boolean;
+  /** Shade the provinces under PAGASA rainfall warnings. */
+  rainAreas: boolean;
+  onRainAreas: (value: boolean) => void;
 }
 
 /**
@@ -109,6 +112,8 @@ function LayerPanel({
   onLayer,
   counts,
   hasOther,
+  rainAreas,
+  onRainAreas,
 }: MapToolbarProps & { id: string; onClose: () => void }) {
   const copy = t(locale).common.mapFilters;
   const [infoOpen, setInfoOpen] = useState<LayerKey | null>(null);
@@ -162,6 +167,18 @@ function LayerPanel({
                     onChange={(e) => onIncludeSmall(e.target.checked)}
                   />
                   {copy.includeSmall}
+                </label>
+              )}
+              {key === "flood" && (
+                <label className="flex min-h-11 cursor-pointer items-center gap-2.5 px-1.5 pl-9 text-[12px] text-[var(--text-muted)]">
+                  <input
+                    type="checkbox"
+                    className="h-5 w-5 accent-orange-500"
+                    checked={rainAreas}
+                    disabled={!layers.flood}
+                    onChange={(e) => onRainAreas(e.target.checked)}
+                  />
+                  {copy.rainAreas}
                 </label>
               )}
               {infoOpen === key && (

@@ -7,7 +7,8 @@ import type { Incident, SourceStatus } from "@/types/incident";
 import { eventLabel, t, type Locale } from "@/lib/i18n";
 import { eventTimeFull, eventTimeWithAge, dateOnlyBulletin, formatBulletinDay } from "@/lib/event-time";
 import { formatRelativeTime } from "@/lib/incidents";
-import { sourceInfo } from "@/lib/source-info";
+import { formatPHT, sourceInfo } from "@/lib/source-info";
+import { readRecently } from "@/lib/source-freshness";
 import { displayRegion } from "@/lib/geo/ph-regions";
 import { intensityGroups, ROMAN_NUMERALS } from "@/lib/quake-intensity";
 import { PHIVOLCS_TSUNAMI_URL, showTsunamiPointer } from "@/lib/tsunami-check";
@@ -239,6 +240,10 @@ function EventCardBody({
     if (body.length) meaning.push({ title: level ? copy.alsoInWarning : copy.advisoryAreas, items: body });
     if (typeof m.advice === "string") todo = { title: copy.pagasaAdvice, items: [m.advice] };
     if (m.bulletin_stale === true) notes.unshift(copy.staleWarning);
+    // PAGASA not read in the last 15 minutes: this is the last known warning (its area is drawn faint).
+    if (!readRecently(sourceStatuses, "PAGASA_RAIN") && status?.last_success_at) {
+      notes.unshift(copy.rainLastKnown.replace("{time}", formatPHT(status.last_success_at)));
+    }
   } else {
     badge = eventLabel(incident.event_type, locale);
     stats.push({ label: copy.time, value: eventTimeFull(incident, locale) });

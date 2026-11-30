@@ -246,6 +246,7 @@ export const copy = {
         approxPlace: "The marker is placed in the middle of the provinces PAGASA lists. It is not an exact location.",
         basinAreasOurs: "Which provinces this river basin covers, and so where its marker sits, is DisasterPH's own lookup, not from PAGASA.",
         staleWarning: "This warning is more than 4 hours old. PAGASA may have issued a newer one: check the official page.",
+        rainLastKnown: "Last known, as of {time}: PAGASA's rainfall pages could not be read just now. Check the official page.",
         placeWarning: "{place} is in {region}, one of the regions with a province named in this PAGASA warning.",
         zoneLabel: "{n} km Permanent Danger Zone (PHIVOLCS)",
         yourPlaces: "Your saved places",
@@ -267,6 +268,7 @@ export const copy = {
         layersTitle: "Map layers",
         layerNames: { earthquake: "Earthquakes", volcano: "Volcanoes", typhoon: "Tropical cyclones", flood: "Rain & flood (PAGASA)", other: "Other (NASA EONET)" },
         includeSmall: "Include smaller earthquakes (M3.0 to 3.4)",
+        rainAreas: "Shade the provinces under a rainfall warning",
         about: "About {layer}",
         info: { source: "Source", updates: "Updates", limits: "Limits", ours: "Computed by DisasterPH" },
         close: "Close",
@@ -340,6 +342,7 @@ export const copy = {
         typhoon: "Tropical cyclone: highest wind signal",
         rain: "PAGASA Heavy Rainfall Warning: R = Red, O = Orange, Y = Yellow (A = Rainfall Advisory); placed in the middle of the listed provinces",
         basin: "River basin flood status (PAGASA), e.g. FW = Flood Watch",
+        rainArea: "Rainfall warning area (PAGASA): the provinces it names, in its colour; faint and dashed when PAGASA could not be read recently (last known)",
         tsunami: "PHIVOLCS tsunami bulletin: TW = Tsunami Warning, TA = Tsunami Advisory; placed in the middle of the coastal provinces named",
         ringTitle: "Earthquake ring colour = severity",
         age: "Fainter earthquake = older (solid = last hour)",
@@ -469,6 +472,8 @@ export const copy = {
       shareTitleEvent: "{title} · DisasterPH",
       shareSources: "Official data from PHIVOLCS and PAGASA, checked {time}.",
       shareEventSource: "Source: {source} · {time}.",
+      rainAreaTooltip: "{province}: {level} rainfall warning (PAGASA)",
+      areaLastKnown: "Last known, as of {time}",
     },
     notification: {
       enabledTitle: "Alerts active",
@@ -916,6 +921,7 @@ export const copy = {
         approxPlace: "Nasa gitna ng mga probinsyang nakalista ng PAGASA ang marker. Hindi ito eksaktong lokasyon.", // NEEDS NATIVE REVIEW
         basinAreasOurs: "Ang mga probinsyang sakop ng river basin na ito, at kung saan nakalagay ang marker nito, ay sariling tantiya ng DisasterPH, hindi mula sa PAGASA.", // NEEDS NATIVE REVIEW
         staleWarning: "Lampas 4 na oras na ang babalang ito. Maaaring may mas bago na ang PAGASA: tingnan ang opisyal na pahina.", // NEEDS NATIVE REVIEW
+        rainLastKnown: "Huling alam, noong {time}: hindi mabasa ngayon ang mga pahina ng PAGASA tungkol sa ulan. Tingnan ang opisyal na pahina.", // NEEDS NATIVE REVIEW
         placeWarning: "Ang {place} ay nasa {region}, isa sa mga rehiyong may probinsyang nakasaad sa babalang ito ng PAGASA.", // NEEDS NATIVE REVIEW
         zoneLabel: "{n} km Permanent Danger Zone (PHIVOLCS)",
         yourPlaces: "Mga naka-save mong lugar", // NEEDS NATIVE REVIEW
@@ -937,6 +943,7 @@ export const copy = {
         layersTitle: "Mga layer ng mapa", // NEEDS NATIVE REVIEW
         layerNames: { earthquake: "Mga lindol", volcano: "Mga bulkan", typhoon: "Mga bagyo", flood: "Ulan at baha (PAGASA)", other: "Iba pa (NASA EONET)" }, // NEEDS NATIVE REVIEW
         includeSmall: "Isama ang mas mahinang lindol (M3.0 hanggang 3.4)", // NEEDS NATIVE REVIEW
+        rainAreas: "Kulayan ang mga probinsyang may babala sa ulan", // NEEDS NATIVE REVIEW
         about: "Tungkol sa {layer}", // NEEDS NATIVE REVIEW
         info: { source: "Pinagmulan", updates: "Update", limits: "Limitasyon", ours: "Kinukuwenta ng DisasterPH" }, // NEEDS NATIVE REVIEW
         close: "Isara", // NEEDS NATIVE REVIEW
@@ -1010,6 +1017,7 @@ export const copy = {
         typhoon: "Bagyo: pinakamataas na wind signal", // NEEDS NATIVE REVIEW
         rain: "Heavy Rainfall Warning ng PAGASA: R = Red, O = Orange, Y = Yellow (A = Rainfall Advisory); nasa gitna ng mga nakalistang probinsya", // NEEDS NATIVE REVIEW
         basin: "Flood status ng river basin (PAGASA), hal. FW = Flood Watch", // NEEDS NATIVE REVIEW
+        rainArea: "Lugar ng babala sa ulan (PAGASA): ang mga probinsyang binanggit nito, sa kulay nito; malabo at putol-putol ang guhit kapag hindi nabasa ang PAGASA kamakailan (huling alam)", // NEEDS NATIVE REVIEW
         tsunami: "Tsunami bulletin ng PHIVOLCS: TW = Tsunami Warning, TA = Tsunami Advisory; nasa gitna ng mga nakasaad na baybaying probinsya", // NEEDS NATIVE REVIEW
         ringTitle: "Kulay ng gilid ng lindol = antas", // NEEDS NATIVE REVIEW
         age: "Mas malabong lindol = mas luma (buo = nakaraang oras)", // NEEDS NATIVE REVIEW
@@ -1139,6 +1147,8 @@ export const copy = {
       shareTitleEvent: "{title} · DisasterPH",
       shareSources: "Opisyal na datos mula sa PHIVOLCS at PAGASA, sinuri noong {time}.", // NEEDS NATIVE REVIEW
       shareEventSource: "Pinagmulan: {source} · {time}.", // NEEDS NATIVE REVIEW
+      rainAreaTooltip: "{province}: {level} rainfall warning (PAGASA)", // NEEDS NATIVE REVIEW (PAGASA's level names kept)
+      areaLastKnown: "Huling alam, noong {time}", // NEEDS NATIVE REVIEW
     },
     notification: {
       enabledTitle: "Aktibo ang mga alerto",

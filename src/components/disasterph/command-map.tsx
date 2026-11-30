@@ -9,7 +9,7 @@ import {
   Maximize2,
   Minimize2,
 } from "lucide-react";
-import type { CommunityReport, Incident, SavedPlace } from "@/types/incident";
+import type { CommunityReport, Incident, SavedPlace, SourceStatus } from "@/types/incident";
 import type { BaseMapState } from "@/lib/map-fallback";
 import { t } from "@/lib/i18n";
 import { useLocale } from "@/hooks/useLocale";
@@ -102,6 +102,8 @@ interface CommandMapProps {
   onAddPlace?: () => void;
   onBaseMapChange?: (state: BaseMapState) => void;
   baseMapRetry?: number;
+  sourceStatuses?: SourceStatus[];
+  showRainAreas?: boolean;
 }
 
 export function CommandMap({
@@ -129,6 +131,8 @@ export function CommandMap({
   onAddPlace,
   onBaseMapChange,
   baseMapRetry = 0,
+  sourceStatuses,
+  showRainAreas = true,
 }: CommandMapProps) {
   const { locale } = useLocale();
   const controls = t(locale).controls;
@@ -159,6 +163,8 @@ export function CommandMap({
         onAddPlace={onAddPlace}
         onBaseMapChange={onBaseMapChange}
         baseMapRetry={baseMapRetry}
+        sourceStatuses={sourceStatuses}
+        showRainAreas={showRainAreas}
       />
 
       {/* Map controls */}

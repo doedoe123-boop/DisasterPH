@@ -10,6 +10,9 @@ const API_CACHE = "disasterph-api-v3";
 const GLYPH_CACHE = "disasterph-glyphs-v1";
 const GLYPH_HOST = "tiles.openfreemap.org";
 const MAP_OUTLINE_URL = "/map/ph-outline.json";
+// Province shapes for warning areas: not precached (only fetched when a
+// warning needs shading), but kept once fetched so areas also show offline.
+const PROVINCE_SHAPES_URL = "/map/ph-provinces.geojson";
 
 // Session-bound or private API responses are never cached or served offline.
 const PRIVATE_API_PREFIXES = [
@@ -66,6 +69,11 @@ self.addEventListener("fetch", (event) => {
   // The map's outline (fallback base map): precached, served offline.
   if (url.origin === self.location.origin && url.pathname === MAP_OUTLINE_URL) {
     event.respondWith(cacheFirstRevalidate(event.request, SHELL_CACHE));
+    return;
+  }
+
+  if (url.origin === self.location.origin && url.pathname === PROVINCE_SHAPES_URL) {
+    event.respondWith(cacheFirstRevalidate(event.request, ASSET_CACHE));
     return;
   }
 
