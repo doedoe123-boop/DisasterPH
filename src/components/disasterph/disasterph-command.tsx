@@ -1,5 +1,6 @@
 "use client";
 
+import { noCycloneConfirmed, noRainConfirmed } from "@/lib/source-freshness";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
@@ -302,9 +303,16 @@ export function DisasterPHCommand({ initial, initialView = {} }: { initial?: Inc
     (chip) => !UNMONITORED.has(chip.value) || (nationalCount[chip.value] ?? 0) > 0,
   );
 
-  /** Badge text: "None active" when no typhoon exists anywhere. */
+  /**
+   * Badge text. Typhoon / Rain & flood with none anywhere: "None active" only
+   * when PAGASA was read in the last 15 minutes (for typhoons, its bulletin
+   * page also says none); otherwise "Unavailable", never an implied all-clear.
+   */
   function chipBadge(value: string): string {
-    if ((value === "typhoon" || value === "flood") && (nationalCount[value] ?? 0) === 0) return i18n.common.noneActive;
+    if ((value === "typhoon" || value === "flood") && (nationalCount[value] ?? 0) === 0) {
+      const confirmed = value === "typhoon" ? noCycloneConfirmed(sourceStatuses) : noRainConfirmed(sourceStatuses);
+      return confirmed ? i18n.common.noneActive : i18n.common.sourceUnavailable;
+    }
     return String(chipCount(value));
   }
 

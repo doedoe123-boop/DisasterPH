@@ -1,4 +1,5 @@
 import type { Incident, SourceStatus } from "@/types/incident";
+import { noCycloneConfirmed, readRecently } from "@/lib/source-freshness";
 import { t, type Locale } from "@/lib/i18n";
 
 /**
@@ -51,10 +52,9 @@ function cycloneName(incident: Incident): string {
 }
 
 export function statusParts(incidents: Incident[], sources: SourceStatus[], now: number = Date.now()): StatusParts {
-  const ok = (key: string) => {
-    const s = sources.find((x) => x.source === key);
-    return Boolean(s && s.status !== "unavailable" && s.last_success_at);
-  };
+  // A source counts only if read successfully in the last 15 minutes: a
+  // success hours ago says nothing about now (source-freshness.ts).
+  const ok = (key: SourceStatus["source"]) => readRecently(sources, key, now);
   const volcanoes = incidents.filter((i) => i.event_type === "volcano" && i.source === "PHIVOLCS");
   const named = volcanoes
     .map((i) => ({ name: volcanoName(i), level: Number(i.metadata.alert_level) || 0 }))
@@ -100,7 +100,8 @@ export function statusParts(incidents: Incident[], sources: SourceStatus[], now:
     quakesM4Last24h: quakes.length,
     quakesUnknown: !ok("PHIVOLCS") && !ok("USGS"),
     cyclones,
-    cyclonesUnknown: !ok("PAGASA") && cyclones.length === 0,
+    // "No active tropical cyclone" needs PAGASA's bulletin page, read recently, to say so.
+    cyclonesUnknown: cyclones.length === 0 && !noCycloneConfirmed(sources, now),
   };
 }
 

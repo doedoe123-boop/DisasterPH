@@ -177,6 +177,7 @@ export const copy = {
         openInMaps: "Open in Google Maps",
       },
       noneActive: "None active",
+      sourceUnavailable: "Unavailable",
       card: {
         close: "Close",
         alertBadge: "Alert Level {n} of 5",
@@ -835,6 +836,7 @@ export const copy = {
         openInMaps: "Buksan sa Google Maps", // NEEDS NATIVE REVIEW
       },
       noneActive: "Walang aktibo", // NEEDS NATIVE REVIEW
+      sourceUnavailable: "Hindi makuha", // NEEDS NATIVE REVIEW
       card: {
         close: "Isara", // NEEDS NATIVE REVIEW
         alertBadge: "Alert Level {n} sa 5", // NEEDS NATIVE REVIEW
