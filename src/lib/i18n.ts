@@ -501,6 +501,14 @@ export const copy = {
         "Enable notifications in your browser settings for this site.",
       openTabNote:
         "Alerts appear only while DisasterPH is open. Keep a tab open to receive them.",
+      bgPromptBody:
+        "Get notified about critical and warning-level disasters in your region while DisasterPH is open, and about PHIVOLCS tsunami warnings and advisories anywhere in the Philippines even when it is closed.",
+      bgOn: "PHIVOLCS tsunami warnings and advisories also reach this device when DisasterPH is closed.",
+      bgTurnOn: "Also get tsunami alerts when DisasterPH is closed",
+      bgCaveat:
+        "Closed-tab alerts can arrive late or not at all. They don't replace official warnings: follow PHIVOLCS, NDRRMC, your local DRRMO and the emergency alerts on your phone.",
+      bgPrivacy: "Your saved places are not sent. DisasterPH stores only this browser's push address.",
+      bgFailed: "Closed-tab alerts could not be turned on. Alerts still work while DisasterPH is open.",
     },
     places: {
       title: "Saved places",
@@ -1164,6 +1172,20 @@ export const copy = {
         "Payagan ang notifications para sa site na ito sa iyong browser settings.",
       openTabNote:
         "Lumalabas lang ang mga alerto habang nakabukas ang DisasterPH. Panatilihing bukas ang isang tab para matanggap ang mga ito.",
+      // NEEDS NATIVE REVIEW
+      bgPromptBody:
+        "Makatanggap ng abiso tungkol sa kritikal at warning-level na sakuna sa iyong rehiyon habang nakabukas ang DisasterPH, at tungkol sa tsunami warning at advisory ng PHIVOLCS saanman sa Pilipinas kahit nakasara ito.",
+      // NEEDS NATIVE REVIEW
+      bgOn: "Matatanggap din ng device na ito ang tsunami warning at advisory ng PHIVOLCS kahit nakasara ang DisasterPH.",
+      // NEEDS NATIVE REVIEW
+      bgTurnOn: "Tumanggap din ng tsunami alert kahit nakasara ang DisasterPH",
+      // NEEDS NATIVE REVIEW
+      bgCaveat:
+        "Maaaring mahuli o hindi dumating ang mga alertong ito. Hindi nito pinapalitan ang opisyal na babala: sundin ang PHIVOLCS, NDRRMC, ang inyong lokal na DRRMO at ang emergency alerts sa inyong telepono.",
+      // NEEDS NATIVE REVIEW
+      bgPrivacy: "Hindi ipinapadala ang iyong mga naka-save na lugar. Ang push address lang ng browser na ito ang iniimbak ng DisasterPH.",
+      // NEEDS NATIVE REVIEW
+      bgFailed: "Hindi ma-on ang alerto kapag nakasara ang DisasterPH. Gumagana pa rin ang mga alerto habang nakabukas ito.",
     },
     places: {
       title: "Mga naka-save na lugar",

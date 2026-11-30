@@ -45,3 +45,22 @@ export function authorizePushDispatch(
 
   return { ok: true };
 }
+
+/**
+ * Server-only authorization for /api/cron/tsunami, called every minute by an
+ * outside scheduler with `Authorization: Bearer <CRON_SECRET>`. A separate,
+ * lower-privilege secret: the cron route only checks PHIVOLCS and pushes its
+ * bulletins; it cannot send a message of the caller's choosing. Fails closed
+ * when CRON_SECRET is unset or shorter than 32 characters.
+ */
+export function authorizeCron(
+  authorizationHeader: string | null,
+  secret: string | undefined = process.env.CRON_SECRET,
+): PushDispatchAuthResult {
+  // Ignore spaces or line breaks pasted around the secret in the host's settings.
+  const result = authorizePushDispatch(authorizationHeader, secret?.trim());
+  if (result.ok) return result;
+  return result.status === 503
+    ? { ...result, error: "cron_disabled", message: "Cron is not configured." }
+    : { ...result, message: "Missing or invalid cron credentials." };
+}

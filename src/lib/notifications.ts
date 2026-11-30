@@ -1,5 +1,6 @@
 import type { AlertEvent } from "@/types/incident";
 import { regionForMatching } from "@/lib/ingest/regions";
+import { alertUrl } from "@/lib/alert-url";
 
 const PREFS_KEY = "disasterph-notification-prefs";
 const PUSH_ENDPOINT = "/api/push/subscriptions";
@@ -174,14 +175,18 @@ export async function savePushSubscription(
   subscription: PushSubscription,
   prefs: NotificationPrefs,
 ): Promise<void> {
-  await fetch(PUSH_ENDPOINT, {
+  const response = await fetch(PUSH_ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       subscription: serializePushSubscription(subscription),
-      preferences: prefs,
+      // Saved places (and their regions) never leave this device: closed-tab
+      // pushes are PHIVOLCS tsunami warnings and advisories for the whole
+      // country, so the server needs no regions.
+      preferences: { ...prefs, regions: [] },
     }),
   });
+  if (!response.ok) throw new Error(`Push subscription was not saved (${response.status}).`);
 }
 
 /**
@@ -246,26 +251,60 @@ export async function unsubscribeFromPush(): Promise<void> {
 }
 
 /**
- * Background (closed-tab) Web Push is paused: /api/push/dispatch requires a
- * server secret and no trusted server-side dispatcher exists yet. While
- * false, the UI offers open-tab alerts only and does not create new push
- * subscriptions.
+ * Background (closed-tab) Web Push: PHIVOLCS tsunami warnings and advisories,
+ * sent by /api/cron/tsunami (called every minute by an outside scheduler).
+ * On only when the deployment sets NEXT_PUBLIC_BACKGROUND_PUSH=on together
+ * with the VAPID keys, CRON_SECRET and the push_sent table
+ * (docs/operations/background-push.md). While off, the UI offers open-tab
+ * alerts only and creates no push subscriptions.
  */
-export const BACKGROUND_PUSH_AVAILABLE = false;
+export const BACKGROUND_PUSH_AVAILABLE = process.env.NEXT_PUBLIC_BACKGROUND_PUSH === "on";
+
+/** Closed-tab alerts can be offered in this browser. */
+export function backgroundPushOffered(): boolean {
+  return BACKGROUND_PUSH_AVAILABLE && pushSupported() && Boolean(getVapidPublicKey());
+}
+
+/** Some browsers never answer a push subscription request (no push service). */
+const SUBSCRIBE_TIMEOUT_MS = 15_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Push subscription timed out.")), ms);
+    promise.then(
+      (value) => { clearTimeout(timer); resolve(value); },
+      (error) => { clearTimeout(timer); reject(error); },
+    );
+  });
+}
 
 /**
- * Turn alerts on. With background push paused this only requests notification
- * permission and sets `enabled`; any existing push subscription and the stored
- * `webPushEnabled` preference are left as they are.
+ * Turn alerts on: notification permission and `enabled`, plus a closed-tab
+ * push subscription when that is offered. If the subscription can't be made
+ * (push service or server unavailable), open-tab alerts are still turned on
+ * and `webPushEnabled` stays false.
  */
 export async function enableAlerts(
   prefs: NotificationPrefs,
 ): Promise<NotificationPrefs> {
-  if (BACKGROUND_PUSH_AVAILABLE && pushSupported() && getVapidPublicKey()) {
+  if (backgroundPushOffered()) {
+    const permission = await requestPermission();
+    if (permission !== "granted") {
+      throw new Error("Notification permission was not granted.");
+    }
     const next = { ...prefs, enabled: true, webPushEnabled: true };
-    await subscribeToPush(next);
-    saveNotificationPrefs(next);
-    return next;
+    const attempt = subscribeToPush(next);
+    try {
+      await withTimeout(attempt, SUBSCRIBE_TIMEOUT_MS);
+      saveNotificationPrefs(next);
+      return next;
+    } catch {
+      // If a timed-out request still succeeds later, undo it: the screen says closed-tab alerts are off.
+      attempt.then(() => unsubscribeFromPush()).catch(() => {});
+      const fallback = { ...prefs, enabled: true, webPushEnabled: false };
+      saveNotificationPrefs(fallback);
+      return fallback;
+    }
   }
 
   const permission = await requestPermission();
@@ -284,8 +323,10 @@ export function alertPassesPrefs(
   prefs: NotificationPrefs,
 ): boolean {
   if (!prefs.enabled) return false;
-  if (prefs.regions.length > 0 && !prefs.regions.includes(alert.incidentRegion))
-    return false;
+  if (prefs.regions.length > 0) {
+    const regions = [alert.incidentRegion, ...(alert.incidentRegions ?? [])];
+    if (!regions.some((region) => prefs.regions.includes(region))) return false;
+  }
 
   // Severity gate
   if (prefs.minSeverity === "critical" && alert.incidentSeverity !== "critical")
@@ -305,9 +346,9 @@ export function showAlertNotification(alert: AlertEvent): void {
   if (Notification.permission !== "granted") return;
 
   const tag = `disasterph:${alert.dedupeKey}`;
-  const url = `/?incident=${encodeURIComponent(alert.incidentId)}`;
+  const url = alertUrl(alert.incidentId);
 
-  new Notification(alert.incidentTitle, {
+  const notification = new Notification(alert.incidentTitle, {
     body: alert.message,
     icon: "/icon.svg",
     badge: "/icon.svg",
@@ -315,4 +356,9 @@ export function showAlertNotification(alert: AlertEvent): void {
     data: { incidentId: alert.incidentId, url },
     requireInteraction: alert.incidentSeverity === "critical",
   });
+  notification.onclick = () => {
+    window.focus();
+    window.location.assign(url);
+    notification.close();
+  };
 }

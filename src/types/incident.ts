@@ -148,6 +148,10 @@ export interface AlertEvent {
   incidentTitle: string;
   incidentSeverity: IncidentSeverity;
   incidentRegion: string;
+  /** Events that name several regions (e.g. tsunami warnings): a region preference matches any of them. */
+  incidentRegions?: string[];
+  /** The official page or file the alert comes from (used in Telegram posts). */
+  sourceUrl?: string;
   trigger: AlertTrigger;
   placeIds: string[];
   placeLabels: string[];

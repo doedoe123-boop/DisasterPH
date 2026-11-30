@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bell, BellOff, BellRing, ShieldCheck, X } from "lucide-react";
 import {
+  backgroundPushOffered,
   enableAlerts,
   getPermissionState,
   notificationsSupported,
@@ -23,13 +24,17 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Closed-tab (tsunami) alerts: offered in this browser, and turned on. */
+  const [bg, setBg] = useState({ offered: false, on: false });
   const ref = useRef<HTMLDivElement>(null);
 
   // Resolve permission state on mount (browser-only, so not during render).
   useEffect(() => {
     let cancelled = false;
     queueMicrotask(() => {
-      if (!cancelled) setState(resolvePermState());
+      if (cancelled) return;
+      setState(resolvePermState());
+      setBg({ offered: backgroundPushOffered(), on: getNotificationPrefs().webPushEnabled });
     });
     return () => {
       cancelled = true;
@@ -55,6 +60,7 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
       prefs.webPushEnabled = false;
       saveNotificationPrefs(prefs);
       await unsubscribeFromPush();
+      setBg((b) => ({ ...b, on: false }));
       setState("prompt");
       setOpen(false);
     } catch {
@@ -68,9 +74,15 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
     setBusy(true);
     setError(null);
     try {
-      await enableAlerts(getNotificationPrefs());
+      const next = await enableAlerts(getNotificationPrefs());
+      const offered = backgroundPushOffered();
+      setBg({ offered, on: next.webPushEnabled });
       setState("granted");
-      setOpen(false);
+      if (offered && !next.webPushEnabled) {
+        setError(i18n.notification.bgFailed);
+      } else {
+        setOpen(false);
+      }
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : i18n.notification.enableError;
@@ -83,7 +95,7 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
     } finally {
       setBusy(false);
     }
-  }, [i18n.notification.blockedError, i18n.notification.enableError]);
+  }, [i18n.notification.blockedError, i18n.notification.enableError, i18n.notification.bgFailed]);
 
   // Don't render on unsupported browsers
   if (state === "unsupported" || state === "loading") return null;
@@ -160,7 +172,23 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
                     <p className="mt-1 text-[12px] leading-relaxed text-[var(--text-muted)]">
                       {i18n.notification.enabledBody}
                     </p>
+                    {bg.offered && bg.on && (
+                      <p className="mt-2 text-[12px] font-medium leading-relaxed text-[var(--text-primary)]">
+                        {i18n.notification.bgOn}
+                      </p>
+                    )}
                   </div>
+                  {bg.offered && !bg.on && (
+                    <button
+                      type="button"
+                      onClick={handleEnable}
+                      disabled={busy}
+                      className="min-h-11 w-full rounded-lg bg-orange-500 px-3 py-2 text-[12.5px] font-semibold text-white transition hover:bg-orange-600 disabled:opacity-60"
+                    >
+                      {busy ? i18n.notification.enabling : i18n.notification.bgTurnOn}
+                    </button>
+                  )}
+                  {bg.offered && <BackgroundNotes caveat={i18n.notification.bgCaveat} privacy={i18n.notification.bgPrivacy} />}
                   <button
                     type="button"
                     onClick={handleDisable}
@@ -206,7 +234,7 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
                         {i18n.notification.promptTitle}
                       </p>
                       <p className="mt-1 text-[12px] leading-relaxed text-[var(--text-muted)]">
-                        {i18n.notification.promptBody}
+                        {bg.offered ? i18n.notification.bgPromptBody : i18n.notification.promptBody}
                       </p>
                     </div>
                   </div>
@@ -223,6 +251,7 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
                   <p className="text-center text-[11px] text-[var(--text-dim)]">
                     {i18n.notification.permissionHint}
                   </p>
+                  {bg.offered && <BackgroundNotes caveat={i18n.notification.bgCaveat} privacy={i18n.notification.bgPrivacy} />}
                 </div>
               )}
 
@@ -236,6 +265,16 @@ export function NotificationBell({ compact = false }: { compact?: boolean }) {
           </motion.div>
         )}
       </AnimatePresence>
+    </div>
+  );
+}
+
+/** Closed-tab alerts: what they can't promise, and what is stored. */
+function BackgroundNotes({ caveat, privacy }: { caveat: string; privacy: string }) {
+  return (
+    <div className="w-full space-y-1 text-left text-[11.5px] leading-relaxed text-[var(--text-muted)]">
+      <p>{caveat}</p>
+      <p>{privacy}</p>
     </div>
   );
 }
