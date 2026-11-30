@@ -30,6 +30,7 @@ import { VolcanoBulletin } from "@/components/disasterph/volcano-bulletin";
 import { TyphoonBulletin } from "@/components/disasterph/typhoon-bulletin";
 import { RainBulletin } from "@/components/disasterph/rain-bulletin";
 import { TsunamiBulletin, TsunamiInfoBox } from "@/components/disasterph/tsunami-info";
+import { VolcanoAdvisoryBox } from "@/components/disasterph/volcano-advisory";
 import { QuakeBulletin } from "@/components/disasterph/quake-bulletin";
 import { PHIVOLCS_TSUNAMI_URL, showTsunamiPointer } from "@/lib/tsunami-check";
 import { PulseDetailSkeleton } from "@/components/disasterph/page-skeletons";
@@ -371,7 +372,10 @@ export default function PulseDetailPage() {
 
                 {/* Official PHIVOLCS volcano bulletin */}
                 {incident.event_type === "volcano" && incident.source === "PHIVOLCS" && (
-                  <VolcanoBulletin incident={incident} locale={locale} />
+                  <>
+                    <VolcanoAdvisoryBox incident={incident} locale={locale} full />
+                    <VolcanoBulletin incident={incident} locale={locale} />
+                  </>
                 )}
 
                 {/* Official PAGASA tropical cyclone bulletin */}

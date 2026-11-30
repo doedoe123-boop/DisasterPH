@@ -249,7 +249,7 @@ export const volcanoFetchers = { phivolcs: fetchPhivolcsVolcanoes };
 async function ingestVolcanoes(): Promise<void> {
   const start = Date.now();
   try {
-    const { events, note } = await volcanoFetchers.phivolcs();
+    const { events, note, uncertain } = await volcanoFetchers.phivolcs();
     replaceSourceIncidents("PHIVOLCS", events, { eventType: "volcano" });
     recordFetch({
       source: "PHIVOLCS_VOLCANO",
@@ -258,6 +258,8 @@ async function ingestVolcanoes(): Promise<void> {
       latency_ms: Date.now() - start,
       event_count: events.length,
       note,
+      // A bulletin that could not be read: "having problems", not "live".
+      ...(uncertain && { uncertain: true }),
     });
   } catch (error) {
     // Keep the last known levels, but let them age: re-flag stale bulletins.

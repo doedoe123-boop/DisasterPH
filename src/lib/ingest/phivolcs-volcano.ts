@@ -1,6 +1,7 @@
 import type { Incident, IncidentSeverity } from "@/types/incident";
 import { regionMetadata } from "./regions";
 import { fetchPhivolcsText } from "./https-text";
+import { parseIssuedAt } from "./pagasa";
 
 /**
  * Volcano alert levels from PHIVOLCS (no API exists):
@@ -108,6 +109,55 @@ export function parseBulletinLinks(listHtml: string): Record<string, string> {
   return links;
 }
 
+/**
+ * Every English link per observatory code, newest first as listed. The
+ * newest can be an advisory (e.g. a lahar advisory) rather than the daily
+ * bulletin, so the fetch tries them in order.
+ */
+export function parseAllBulletinLinks(listHtml: string): Record<string, string[]> {
+  const links: Record<string, string[]> = {};
+  const html = stripComments(listHtml);
+  for (const m of html.matchAll(/href="(\/bulletin\/activity-([a-z]{3})\?bid=(\d+)&(?:amp;)?lang=en)"/gi)) {
+    const code = m[2].toLowerCase();
+    const url = `${VOLCANO_BASE}/bulletin/activity-${code}?bid=${m[3]}&lang=en`;
+    const list = (links[code] ??= []);
+    if (!list.includes(url)) list.push(url);
+  }
+  return links;
+}
+
+/** A PHIVOLCS volcano advisory (e.g. "LAHAR ADVISORY FOR MAYON VOLCANO ..."), in its own words. */
+export interface VolcanoAdvisory {
+  title: string;
+  /** ISO time from the advisory's date and time (PHT), or null. */
+  issuedAt: string | null;
+  /** Its paragraphs, as published. */
+  paragraphs: string[];
+}
+
+/** An advisory page (sub-title "Advisory"), or null if the page is something else. */
+export function parseVolcanoAdvisory(rawHtml: string): VolcanoAdvisory | null {
+  const html = stripComments(rawHtml);
+  if (!/class="p-sub-title"[^>]*>\s*Advisory\s*</i.test(html)) return null;
+  const start = html.search(/class="content advisory"/i);
+  if (start < 0) return null;
+  const end = html.indexOf('class="footer"', start);
+  // End before the footer's own opening tag.
+  const block = html.slice(html.indexOf(">", start) + 1, end > start ? html.lastIndexOf("<", end) : undefined);
+  const lines = block
+    .replace(/<\/(div|p|li)>/gi, "\n")
+    .split("\n")
+    .map((l) => text(l))
+    .filter(Boolean);
+  const title = text(block.match(/<strong>([\s\S]*?)<\/strong>/i)?.[1] ?? "");
+  if (!title) return null;
+  const dateText = text(html.match(/class="p-sub-date"[^>]*>([^<]+)</i)?.[1] ?? "");
+  const timeText = lines.find((l) => /^\d{1,2}:\d{2}\s*[AP]M$/i.test(l)) ?? null;
+  const issuedAt = dateText && timeText ? parseIssuedAt(`${timeText}, ${dateText}`) : null;
+  const paragraphs = lines.filter((l) => l !== title && l !== dateText && l !== timeText && !/^DOST-PHIVOLCS$/i.test(l));
+  return { title, issuedAt, paragraphs };
+}
+
 /** One English daily bulletin. Throws if the date or level is missing. */
 export function parseVolcanoBulletin(rawHtml: string): VolcanoBulletin {
   const html = stripComments(rawHtml);
@@ -162,11 +212,15 @@ export function volcanoSeverity(level: number): IncidentSeverity {
 /** A bulletin older than this is flagged as stale (bulletins are daily). */
 export const BULLETIN_STALE_MS = 2 * 86_400_000;
 
+/** An advisory is shown on the volcano's card this long after it was issued. */
+export const ADVISORY_SHOW_MS = 2 * 86_400_000;
+
 export function volcanoIncidents(
   statuses: AlertLevelStatus[],
   bulletins: Record<string, { url: string; bulletin: VolcanoBulletin } | undefined>,
   fetchedAt: string,
   now = Date.now(),
+  advisories: Record<string, { url: string; advisory: VolcanoAdvisory } | undefined> = {},
 ): Incident[] {
   const out: Incident[] = [];
   for (const s of statuses) {
@@ -186,6 +240,10 @@ export function volcanoIncidents(
     const matches = !!b && b.bulletin.level === level;
     const status = matches ? b.bulletin.status : "";
     const where = regionMetadata(volcano.latitude, volcano.longitude);
+    // A recent PHIVOLCS advisory newer than the daily bulletin (shown as published).
+    const adv = advisories[s.code];
+    const advIssued = adv?.advisory.issuedAt ? Date.parse(adv.advisory.issuedAt) : NaN;
+    const advisory = adv && Number.isFinite(advIssued) && now - advIssued < ADVISORY_SHOW_MS ? adv : undefined;
     const pdz = matches ? b.bulletin.prohibited.find((p) => /Permanent Danger Zone/i.test(p)) : undefined;
     const hazards = matches ? b.bulletin.hazards : [];
 
@@ -227,6 +285,10 @@ export function volcanoIncidents(
         so2_flux: matches ? (b.bulletin.parameters["Sulfur Dioxide Flux"] ?? null) : null,
         plume: matches ? (b.bulletin.parameters["Plume"] ?? null) : null,
         ground_deformation: matches ? (b.bulletin.parameters["Ground Deformation"] ?? null) : null,
+        advisory_title: advisory?.advisory.title ?? null,
+        advisory_issued_at: advisory?.advisory.issuedAt ?? null,
+        advisory_text: advisory ? advisory.advisory.paragraphs.join("\n") : null,
+        advisory_url: advisory?.url ?? null,
         data_source: "PHIVOLCS",
         ...where.metadata,
       },
@@ -235,39 +297,57 @@ export function volcanoIncidents(
   return out;
 }
 
-/** Parsed bulletins by URL; each daily bulletin is fetched once. */
-const bulletinCache = new Map<string, VolcanoBulletin>();
+/** Parsed pages by URL (a daily bulletin or an advisory); each is fetched once. */
+const bulletinCache = new Map<string, { bulletin: VolcanoBulletin } | { advisory: VolcanoAdvisory }>();
+
+/** How many of a volcano's newest English links are tried to find its daily bulletin. */
+const MAX_LINKS_TRIED = 3;
 
 export interface VolcanoFetchResult {
   events: Incident[];
   note: string;
+  /** A monitored volcano's daily bulletin could not be read (its details are missing). */
+  uncertain?: boolean;
 }
 
 export async function fetchPhivolcsVolcanoes(): Promise<VolcanoFetchResult> {
   const list = await fetchPhivolcsText(VOLCANO_LIST_URL);
   if (list.status !== 200) throw new Error(`PHIVOLCS volcano page returned ${list.status}`);
   const statuses = parseAlertLevelStatus(list.text);
-  const links = parseBulletinLinks(list.text);
+  const links = parseAllBulletinLinks(list.text);
 
   const bulletins: Record<string, { url: string; bulletin: VolcanoBulletin } | undefined> = {};
+  const advisories: Record<string, { url: string; advisory: VolcanoAdvisory } | undefined> = {};
   const problems: string[] = [];
   for (const s of statuses) {
-    const url = links[s.code];
-    if (!url || !MONITORED_VOLCANOES[s.code] || s.level < 1) continue;
-    let bulletin = bulletinCache.get(url);
-    if (!bulletin) {
-      try {
-        const res = await fetchPhivolcsText(url);
-        if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
-        bulletin = parseVolcanoBulletin(res.text);
-        bulletinCache.set(url, bulletin);
-        if (bulletinCache.size > 50) bulletinCache.delete(bulletinCache.keys().next().value!);
-      } catch (error) {
-        problems.push(`${s.name}: bulletin unavailable (${error instanceof Error ? error.message : "error"})`);
+    if (!MONITORED_VOLCANOES[s.code] || s.level < 1) continue;
+    const urls = (links[s.code] ?? []).slice(0, MAX_LINKS_TRIED);
+    let lastError = urls.length ? "" : "no bulletin link";
+    // Newest first: an advisory listed before the daily bulletin is kept
+    // (shown on the card); the daily bulletin gives the level and details.
+    for (const url of urls) {
+      let page = bulletinCache.get(url);
+      if (!page) {
+        try {
+          const res = await fetchPhivolcsText(url);
+          if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
+          const advisory = parseVolcanoAdvisory(res.text);
+          page = advisory ? { advisory } : { bulletin: parseVolcanoBulletin(res.text) };
+          bulletinCache.set(url, page);
+          if (bulletinCache.size > 50) bulletinCache.delete(bulletinCache.keys().next().value!);
+        } catch (error) {
+          lastError = error instanceof Error ? error.message : "error";
+          continue;
+        }
+      }
+      if ("advisory" in page) {
+        advisories[s.code] ??= { url, advisory: page.advisory };
         continue;
       }
+      bulletins[s.code] = { url, bulletin: page.bulletin };
+      break;
     }
-    bulletins[s.code] = { url, bulletin };
+    if (!bulletins[s.code]) problems.push(`${s.name}: bulletin unavailable (${lastError || "no daily bulletin among the newest links"})`);
   }
 
   const fetchedAt = new Date().toISOString();
@@ -278,5 +358,7 @@ export async function fetchPhivolcsVolcanoes(): Promise<VolcanoFetchResult> {
     unknown.length ? `Not mapped: ${unknown.join(", ")}.` : "",
     ...problems,
   ].filter(Boolean).join(" ");
-  return { events: volcanoIncidents(statuses, bulletins, fetchedAt), note };
+  const advised = Object.entries(advisories).filter(([, a]) => a).map(([code]) => statuses.find((x) => x.code === code)?.name ?? code);
+  const fullNote = advised.length ? `${note} Advisory: ${advised.join(", ")}.` : note;
+  return { events: volcanoIncidents(statuses, bulletins, fetchedAt, Date.now(), advisories), note: fullNote, uncertain: problems.length > 0 };
 }

@@ -12,6 +12,7 @@ import { displayRegion } from "@/lib/geo/ph-regions";
 import { intensityGroups, ROMAN_NUMERALS } from "@/lib/quake-intensity";
 import { PHIVOLCS_TSUNAMI_URL, showTsunamiPointer } from "@/lib/tsunami-check";
 import { TsunamiInfoBox } from "@/components/disasterph/tsunami-info";
+import { VolcanoAdvisoryBox } from "@/components/disasterph/volcano-advisory";
 import { pdzRadiusKm, placeChecks, type PlaceCheck } from "@/lib/danger-zone";
 import { useSavedPlaces } from "@/hooks/use-saved-places";
 
@@ -295,6 +296,9 @@ function EventCardBody({
 
       {/* PHIVOLCS Tsunami Information for this earthquake (its words), when PHIVOLCS evaluated it */}
       <TsunamiInfoBox incident={incident} locale={locale} />
+
+      {/* A recent PHIVOLCS volcano advisory (e.g. lahar), in its words */}
+      <VolcanoAdvisoryBox incident={incident} locale={locale} />
 
       {/* Tsunami pointer (only for strong, shallow quakes without a PHIVOLCS bulletin; never a status) */}
       {showTsunamiPointer(incident) && typeof m.tsunami_heading !== "string" && m.tsunami_newer_pdf_no == null && (
