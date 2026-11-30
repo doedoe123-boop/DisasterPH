@@ -3,7 +3,7 @@
 Everything a visitor sees is either **copied from an agency** (PHIVOLCS, PAGASA,
 NASA EONET, USGS) or **computed by DisasterPH**. This list covers the second
 kind: what we compute, from what, where in the code, and what it is based on.
-Review it whenever a rule changes. Last reviewed: 2026-11-30 (PAGASA rainfall titles and both page formats).
+Review it whenever a rule changes. Last reviewed: 2026-11-30 ("none" only from a recent read of the source).
 
 Legend for "Basis":
 - **Official**: follows a published agency rule or table (source linked).
@@ -117,8 +117,9 @@ uses these four words. They exist to sort and colour events consistently.
 | Value | How | Code | Basis |
 |---|---|---|---|
 | Flood and Landslide tabs | Hidden unless a source reports one (these hazards aren't monitored; only NASA EONET reports them, rarely) | `disasterph-command.tsx`, `src/app/pulse/page.tsx` | Ours |
-| Typhoon tab "None active" | Shown when no tropical cyclone is listed anywhere (PAGASA is read every 3 min) | `disasterph-command.tsx` | Ours, from PAGASA data |
-| Rain & flood tab "None active" and empty text | No PAGASA rainfall warning, rainfall advisory or basin status other than "Non-Flood Watch"; the empty text says "not an official all-clear", and only claims "none" when PAGASA's pages were read | `disasterph-command.tsx`, `hazard-empty-state.tsx` | Ours, from PAGASA data |
+| Typhoon tab "None active" | Shown when no tropical cyclone is listed anywhere AND PAGASA was read in the last 15 minutes AND its bulletin page says no bulletin is active; otherwise "Unavailable" | `disasterph-command.tsx`; `src/lib/source-freshness.ts` `noCycloneConfirmed`, `SOURCE_FRESH_MS` | Ours, from PAGASA data |
+| When a source counts as current | Read successfully in the last 15 minutes. Only then may the tabs, empty-tab text and status line say "none" ("No active tropical cyclone", an earthquake count, "None active"); otherwise they say the source is unavailable | `src/lib/source-freshness.ts` `readRecently` | Ours |
+| Rain & flood tab "None active" and empty text | No PAGASA rainfall warning, rainfall advisory or basin status other than "Non-Flood Watch"; the empty text says "not an official all-clear", and only claims "none" (tab: "None active", else "Unavailable") when every PAGASA rainfall page was read in the last 15 minutes | `disasterph-command.tsx`, `hazard-empty-state.tsx` | Ours, from PAGASA data |
 | Status line tsunami part | Each PHIVOLCS tsunami warning or advisory in effect, first: its heading and areas as published | `src/lib/status-strip.ts` | Official values; wording ours |
 | Status line rain parts | Highest Heavy Rainfall Warning level with PAGASA's provinces, towns left out ("and N more"), basins grouped by PAGASA's status, and "PAGASA Weather Advisory No. N"; nothing when none in effect | `src/lib/status-strip.ts` | Official values; wording ours |
 | Rainfall hazard, advice and basin forecasts | Copied from the warning or basin page ("ASSOCIATED HAZARD", the "advised to" sentence, water-level and rainfall statements) | `pagasa-rain.ts` | Official |

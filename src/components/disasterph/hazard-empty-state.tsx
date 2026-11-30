@@ -4,6 +4,7 @@ import { ExternalLink } from "lucide-react";
 import { t, type Locale } from "@/lib/i18n";
 import { formatPHT } from "@/lib/source-info";
 import type { SourceStatus } from "@/types/incident";
+import { noCycloneConfirmed, noRainConfirmed, readRecently } from "@/lib/source-freshness";
 
 const LINKS = {
   pagasaTc: "https://www.pagasa.dost.gov.ph/tropical-cyclone/severe-weather-bulletin",
@@ -33,11 +34,12 @@ export function HazardEmptyState({
 
   if (filter === "typhoon") {
     const pagasa = sourceStatuses.find((s) => s.source === "PAGASA");
-    const healthy = pagasa && pagasa.status !== "unavailable";
+    // Only a read from the last 15 minutes can say "none" (source-freshness.ts).
+    const recent = readRecently(sourceStatuses, "PAGASA");
     link = { href: LINKS.pagasaTc, label: copy.pagasaTcLink };
-    if (healthy && pagasa.bulletin_state === "none") {
-      message = copy.typhoonNone.replace("{time}", formatPHT(pagasa.last_fetch_at));
-    } else if (healthy && pagasa.bulletin_state === "active") {
+    if (pagasa && noCycloneConfirmed(sourceStatuses)) {
+      message = copy.typhoonNone.replace("{time}", formatPHT(pagasa.last_success_at ?? pagasa.last_fetch_at));
+    } else if (pagasa && recent && pagasa.bulletin_state === "active") {
       message = copy.typhoonActive;
     } else {
       message = copy.typhoonUnknown;
@@ -46,7 +48,7 @@ export function HazardEmptyState({
     // Empty only means "none in effect" when PAGASA's pages were read.
     const rain = sourceStatuses.find((s) => s.source === "PAGASA_RAIN");
     message =
-      rain && rain.status === "healthy" && rain.last_success_at
+      rain && rain.last_success_at && noRainConfirmed(sourceStatuses)
         ? copy.floodNone.replace("{time}", formatPHT(rain.last_success_at))
         : copy.floodUnknown;
     link = { href: LINKS.pagasaFlood, label: copy.pagasaFloodLink };
