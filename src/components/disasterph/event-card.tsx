@@ -220,7 +220,9 @@ function EventCardBody({
     const level = typeof m.warning_level === "string" ? m.warning_level : null;
     const product = m.product === "rainfall_warning" ? "Heavy Rainfall Warning" : "Rainfall Advisory";
     badge = level ? copy.rainBadge.replace("{level}", level) : product;
-    heading = level && typeof m.level_areas === "string" ? m.level_areas : incident.title.split(" · ").slice(1).join(" · ") || incident.title;
+    // Heading: the provinces; PAGASA's full list (with towns) is below.
+    const provinces = typeof m.level_provinces === "string" && m.level_provinces ? m.level_provinces : null;
+    heading = level && (provinces ?? (typeof m.level_areas === "string" ? m.level_areas : null)) || incident.title.split(" · ").slice(1).join(" · ") || incident.title;
     subline = [
       `${product}${m.product_no != null ? ` No. ${m.product_no}` : ""}`,
       typeof m.office === "string" ? m.office : null,
@@ -229,6 +231,9 @@ function EventCardBody({
     if (level) stats.push({ label: copy.rainLevel, value: level });
     stats.push({ label: copy.issued, value: eventTimeFull(incident, locale) });
     if (typeof m.hazard === "string") meaning.push({ title: copy.hazardPagasa, items: [m.hazard] });
+    if (level && provinces && typeof m.level_areas === "string" && m.level_areas !== provinces) {
+      meaning.push({ title: copy.rainAreasPagasa, items: [m.level_areas] });
+    }
     const body = lines(m.body);
     if (body.length) meaning.push({ title: level ? copy.alsoInWarning : copy.advisoryAreas, items: body });
     if (typeof m.advice === "string") todo = { title: copy.pagasaAdvice, items: [m.advice] };

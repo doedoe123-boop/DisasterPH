@@ -233,6 +233,7 @@ export const copy = {
         placeTsunami: "{place} is in {region}, one of the regions with a coastal area named in this PHIVOLCS bulletin.",
         hazardPagasa: "Associated hazard (PAGASA)",
         alsoInWarning: "Also in this warning (PAGASA)",
+        rainAreasPagasa: "Areas named by PAGASA",
         advisoryAreas: "Rainfall advisory (PAGASA)",
         pagasaAdvice: "PAGASA's advice",
         forecastWater: "Forecast water level (PAGASA)",
@@ -891,6 +892,7 @@ export const copy = {
         placeTsunami: "Ang {place} ay nasa {region}, isa sa mga rehiyong may baybaying lugar na nakasaad sa bulletin na ito ng PHIVOLCS.", // NEEDS NATIVE REVIEW
         hazardPagasa: "Kaugnay na panganib (PAGASA)", // NEEDS NATIVE REVIEW
         alsoInWarning: "Kasama rin sa babalang ito (PAGASA)", // NEEDS NATIVE REVIEW
+        rainAreasPagasa: "Mga lugar na binanggit ng PAGASA", // NEEDS NATIVE REVIEW
         advisoryAreas: "Rainfall advisory (PAGASA)",
         pagasaAdvice: "Payo ng PAGASA", // NEEDS NATIVE REVIEW
         forecastWater: "Inaasahang lebel ng tubig (PAGASA)", // NEEDS NATIVE REVIEW
