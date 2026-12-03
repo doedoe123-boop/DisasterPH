@@ -6,9 +6,13 @@ import {
   clearSource,
   getIncidents,
   recordFetch,
-  getLastRefresh,
-  setLastRefresh,
+  exportStore,
+  importStore,
+  getDataTime,
+  setDataTime,
+  lastFetchOf,
 } from "./store";
+import { after } from "next/server";
 import type { Incident } from "@/types/incident";
 import { fetchEonetEvents } from "./eonet";
 import { EQ_MIN_MAGNITUDE, EQ_WINDOW_DAYS, fetchPhivolcsEvents } from "./phivolcs";
@@ -18,56 +22,195 @@ import { enrichQuakesWithBulletins } from "./phivolcs-eq-bulletin";
 import { TC_BULLETIN_STALE_MS, fetchPagasaEvents, type SourceFetchResult } from "./pagasa";
 import { fetchPagasaRainFlood } from "./pagasa-rain";
 import { fetchPhivolcsTsunami, tsunamiIncidents } from "./phivolcs-tsunami";
+import { snapshotStore } from "./snapshot";
 
-/** Cache TTL: 3 min in prod, 30 s in dev. */
-const CACHE_TTL_MS =
-  process.env.NODE_ENV === "production" ? 3 * 60_000 : 30_000;
-
-let inFlight: Promise<void> | null = null;
-
+const PROD = process.env.NODE_ENV === "production";
+/** Every source except tsunami information: 3 min in prod, 30 s in dev. */
+export const CACHE_TTL_MS = PROD ? 3 * 60_000 : 30_000;
+/** PHIVOLCS tsunami page: every minute in production (a warning is time-critical). */
+const TSUNAMI_TTL_MS = PROD ? 60_000 : 30_000;
 /**
- * Called from API route handlers.
- * If the in-memory cache is stale, fetches all sources in parallel.
- *
- * Until the first refresh has completed, concurrent callers wait for it, so
- * they never report a source as "awaiting first fetch" while it is merely
- * slower than the others. Afterwards, callers during a refresh get the last
- * known data immediately.
+ * A source's fetch time is when its fetch finished, a few seconds after the
+ * run started. Allow for that, so a source fetched by one every-minute cron
+ * run is due again on the run 3 minutes later, not 4.
  */
-export async function ensureFreshData(): Promise<void> {
-  const now = Date.now();
-  // Tsunami information is checked every minute, on its own schedule.
-  const tsunami = ensureFreshTsunami(now);
-  if (now - getLastRefresh() < CACHE_TTL_MS) {
-    await tsunami;
-    return;
-  }
+const DUE_SLACK_MS = PROD ? 30_000 : 5_000;
+/** How long an instance trusts its copy before reading the snapshot again (one small query). */
+const SNAPSHOT_RECHECK_MS = 30_000;
 
-  if (inFlight) {
-    if (getLastRefresh() === 0) await inFlight;
-    await tsunami;
-    return;
-  }
-
-  inFlight = (async () => {
-    try {
-      await Promise.allSettled([
-        ingestEarthquakes(),
-        ingestVolcanoes(),
-        ingestPagasa(),
-        ingestPagasaRain(),
-        ingestSource("EONET", fetchEonetEvents),
-      ]);
-      setLastRefresh(now);
-    } finally {
-      inFlight = null;
-    }
-  })();
-  await Promise.all([inFlight, tsunami]);
+/** One source (or group of pages) and how often it is fetched, judged by its last fetch in the snapshot. */
+interface SourceJob {
+  /** Its status entry, whose last_fetch_at says when it was last fetched. */
+  source: string;
+  everyMs: number;
+  run: () => Promise<void>;
 }
 
-/** PHIVOLCS tsunami page: every minute in production (a warning is time-critical). */
-const TSUNAMI_TTL_MS = process.env.NODE_ENV === "production" ? 60_000 : 30_000;
+const JOBS: SourceJob[] = [
+  { source: "PHIVOLCS", everyMs: CACHE_TTL_MS, run: () => ingestEarthquakes() },
+  { source: "PHIVOLCS_VOLCANO", everyMs: CACHE_TTL_MS, run: () => ingestVolcanoes() },
+  { source: "PAGASA", everyMs: CACHE_TTL_MS, run: () => ingestPagasa() },
+  { source: "PAGASA_RAIN", everyMs: CACHE_TTL_MS, run: () => ingestPagasaRain() },
+  { source: "EONET", everyMs: CACHE_TTL_MS, run: () => ingestSource("EONET", fetchEonetEvents) },
+  { source: "PHIVOLCS_TSUNAMI", everyMs: TSUNAMI_TTL_MS, run: () => ensureFreshTsunami(Date.now(), 0) },
+];
+
+/** The sources due for a fetch at `now`, by their last fetch (from the snapshot or this instance). */
+export function dueSources(now: number = Date.now()): string[] {
+  return JOBS.filter((j) => now - lastFetchOf(j.source) >= j.everyMs - DUE_SLACK_MS).map((j) => j.source);
+}
+
+/* ── Snapshot: state shared between serverless instances (snapshot.ts) ── */
+
+type SyncResult = "off" | "ok" | "error";
+let lastSyncAt = 0;
+let lastSync: SyncResult = "off";
+let syncing: Promise<SyncResult> | null = null;
+/** True while fetches are writing to the store (a snapshot must not be loaded over them). */
+let ingesting = false;
+
+/**
+ * Load the saved snapshot into memory if it is newer than what this
+ * instance has. "error": it could not be read, so nothing may be saved over
+ * it from this instance's (possibly emptier) state.
+ */
+function syncFromSnapshot(force: boolean): Promise<SyncResult> {
+  const backend = snapshotStore.backend;
+  if (!backend) return Promise.resolve("off");
+  if (syncing) return syncing;
+  if (!force && Date.now() - lastSyncAt < SNAPSHOT_RECHECK_MS) return Promise.resolve(lastSync);
+  syncing = (async (): Promise<SyncResult> => {
+    try {
+      const snap = await backend.read();
+      if (snap && snap.generatedAt > getDataTime() && !ingesting) {
+        importStore(snap.state);
+        setDataTime(snap.generatedAt);
+      }
+      lastSync = "ok";
+    } catch (error) {
+      console.warn("[snapshot] read failed:", error instanceof Error ? error.message : error);
+      lastSync = "error";
+    }
+    lastSyncAt = Date.now();
+    return lastSync;
+  })().finally(() => {
+    syncing = null;
+  });
+  return syncing;
+}
+
+export interface RefreshResult {
+  fetched: string[];
+  skipped: string[];
+  /** true: snapshot saved; false: not saved (a newer one exists, or an error); null: nothing fetched or no snapshot store. */
+  saved: boolean | null;
+}
+
+let inFlight: Promise<RefreshResult> | null = null;
+
+/**
+ * Fetch the sources that are due and save the result as the snapshot. The
+ * snapshot is loaded first, so a cold instance carries on from the last
+ * known data (a failed fetch keeps it, with its last_success_at) and judges
+ * "due" by when each source was really last fetched. One run per instance
+ * at a time; later callers join it.
+ */
+export function refreshDueSources(): Promise<RefreshResult> {
+  if (inFlight) return inFlight;
+  inFlight = (async (): Promise<RefreshResult> => {
+    const sync = await syncFromSnapshot(true);
+    const due = new Set(dueSources(Date.now()));
+    const jobs = JOBS.filter((j) => due.has(j.source));
+    const skipped = JOBS.filter((j) => !due.has(j.source)).map((j) => j.source);
+    if (jobs.length === 0) return { fetched: [], skipped, saved: null };
+    // Until saved, no snapshot is loaded over what this run fetched.
+    ingesting = true;
+    try {
+      await Promise.allSettled(jobs.map((j) => j.run()));
+      const at = Date.now();
+      setDataTime(at);
+      let saved: boolean | null = null;
+      const backend = snapshotStore.backend;
+      if (backend && sync === "ok") {
+        try {
+          saved = await backend.write({ generatedAt: at, state: exportStore() });
+        } catch (error) {
+          console.warn("[snapshot] save failed:", error instanceof Error ? error.message : error);
+          saved = false;
+        }
+      } else if (backend) {
+        console.warn("[snapshot] not saved: the saved snapshot could not be read first");
+        saved = false;
+      }
+      return { fetched: jobs.map((j) => j.source), skipped, saved };
+    } finally {
+      ingesting = false;
+    }
+  })().finally(() => {
+    inFlight = null;
+  });
+  return inFlight;
+}
+
+/** Runs a refresh after the response is sent. Replaceable in tests. */
+export const backgroundRunner = {
+  run(task: () => Promise<void>): void {
+    try {
+      // after() keeps the function running once the response is sent (Vercel would otherwise freeze it).
+      after(task);
+    } catch {
+      // Outside a request (scripts, tests): just start it.
+      void task();
+    }
+  },
+};
+
+let backgroundQueued = false;
+
+function refreshInBackground(): void {
+  if (inFlight || backgroundQueued) return;
+  backgroundQueued = true;
+  backgroundRunner.run(() =>
+    refreshDueSources()
+      .then(
+        () => undefined,
+        () => undefined,
+      )
+      .finally(() => {
+        backgroundQueued = false;
+      }),
+  );
+}
+
+/**
+ * Called by pages and API routes before they read the store. Answers from
+ * the snapshot at once; the every-minute cron route (/api/cron/refresh)
+ * keeps it fresh. Only when the data is older than 3 minutes does a read
+ * start a refresh, after the response, once per instance at a time. With no
+ * data at all (no snapshot yet, or Supabase unreachable on a cold instance)
+ * it fetches the sources and waits, as before.
+ */
+export async function ensureFreshData(): Promise<void> {
+  await syncFromSnapshot(false);
+  if (getDataTime() === 0) {
+    await refreshDueSources();
+    return;
+  }
+  if (Date.now() - getDataTime() >= CACHE_TTL_MS) refreshInBackground();
+}
+
+/** Test helper: forget this instance's refresh and snapshot state. */
+export function resetScheduler(): void {
+  lastSyncAt = 0;
+  lastSync = "off";
+  syncing = null;
+  inFlight = null;
+  backgroundQueued = false;
+  ingesting = false;
+  tsunamiLast = 0;
+  tsunamiInFlight = null;
+}
+
 let tsunamiLast = 0;
 let tsunamiInFlight: Promise<void> | null = null;
 
@@ -296,10 +439,32 @@ async function ingestVolcanoes(): Promise<void> {
   }
 }
 
+/**
+ * Bulletin details this instance already has for the same bulletin (from
+ * the saved snapshot or an earlier refresh), merged into freshly listed
+ * quakes so a cold instance doesn't read every bulletin again. A revised
+ * bulletin has a new URL and is read again.
+ */
+function withKnownBulletins(listed: Incident[]): Incident[] {
+  const known = new Map<string, Incident["metadata"]>();
+  for (const i of getIncidents()) {
+    const url = i.metadata.bulletin_url;
+    if (i.source === "PHIVOLCS" && i.event_type === "earthquake" && i.metadata.eq_bulletin_loaded === true && typeof url === "string") {
+      known.set(url, i.metadata);
+    }
+  }
+  return listed.map((i) => {
+    const prior = typeof i.metadata.bulletin_url === "string" ? known.get(i.metadata.bulletin_url) : undefined;
+    if (!prior) return i;
+    const details = Object.fromEntries(Object.entries(prior).filter(([k]) => k.startsWith("eq_")));
+    return { ...i, metadata: { ...i.metadata, ...details } };
+  });
+}
+
 async function ingestEarthquakes(): Promise<void> {
   const start = Date.now();
   try {
-    const listed = await earthquakeFetchers.phivolcs();
+    const listed = withKnownBulletins(await earthquakeFetchers.phivolcs());
     // Felt intensities and damage/aftershock expectations for M4+ quakes,
     // from their bulletins (cached; a few new ones per refresh). Never fails
     // the earthquake source: without bulletins the list is shown as it is.

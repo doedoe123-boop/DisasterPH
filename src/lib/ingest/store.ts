@@ -203,14 +203,59 @@ export function getAdvisories(): OfficialAdvisory[] {
     }));
 }
 
-/* ── Cache helpers ── */
+/* ── Snapshot (shared between serverless instances, see snapshot.ts) ── */
 
-export function getLastRefresh(): number {
+/** Everything a fresh instance needs to carry on where the last refresh left off. */
+export interface StoreState {
+  incidents: Incident[];
+  health: SourceHealthRecord[];
+  tsunamiInfos: TsunamiInfo[];
+}
+
+export function exportStore(): StoreState {
+  return {
+    incidents: Array.from(incidents.values()),
+    health: Array.from(sourceHealth.values()).map((h) => ({ ...h })),
+    tsunamiInfos: [...tsunamiInfos],
+  };
+}
+
+/**
+ * Replace the in-memory state with a saved one (incidents, source health
+ * with its last_success_at and consecutive_failures, tsunami information),
+ * so a failed fetch afterwards keeps the last known data.
+ */
+export function importStore(state: StoreState): void {
+  incidents.clear();
+  for (const inc of state.incidents) incidents.set(inc.id, inc);
+  sourceHealth.clear();
+  for (const h of state.health) sourceHealth.set(h.source, { ...h });
+  tsunamiInfos = [...state.tsunamiInfos];
+}
+
+/** When the in-memory data was produced (a refresh here, or the snapshot loaded); 0 = nothing yet. */
+export function getDataTime(): number {
   return lastRefresh;
 }
 
-export function setLastRefresh(ts: number): void {
+export function setDataTime(ts: number): void {
   lastRefresh = ts;
+}
+
+/** Last fetch time of a source (success or failure), or 0 if never fetched. */
+export function lastFetchOf(source: string): number {
+  const at = sourceHealth.get(source)?.last_fetch_at;
+  const ms = at ? Date.parse(at) : NaN;
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+/** Test helper: forget everything. */
+export function resetStore(): void {
+  incidents.clear();
+  sourceHealth.clear();
+  fetchLogs = [];
+  tsunamiInfos = [];
+  lastRefresh = 0;
 }
 
 export function getFetchLogs(): FetchLog[] {
