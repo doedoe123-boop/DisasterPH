@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { firstPollDelay } from "@/lib/poll-timing";
 import type { DashboardStats, Incident, SourceStatus } from "@/types/incident";
 
 export interface IncidentsPayload {
@@ -122,29 +123,38 @@ export function useIncidents(filter?: string, initial?: IncidentsPayload): UseIn
 
   useEffect(() => {
     let cancelled = false;
+    let interval: number | undefined;
+    let firstTimer: number | undefined;
+    const startPolling = (delay: number) => {
+      firstTimer = window.setTimeout(() => {
+        if (cancelled) return;
+        void fetchData();
+        interval = window.setInterval(fetchData, POLL_MS);
+      }, delay);
+    };
     // Cached data first, then a fresh fetch; started on the next microtask
     // rather than synchronously in the effect body.
     queueMicrotask(() => {
       if (cancelled) return;
       if (hasInitial.current) {
-        // Server-rendered data stays on screen. Keep it for offline use, and
-        // check once for anything newer: a page restored by Back or served
-        // from the offline cache can be minutes old.
+        // Server-rendered data stays on screen. Keep it for offline use. The
+        // first poll waits until that data is a poll interval old; a page
+        // restored by Back or served from the offline cache asks at once.
         try {
           window.localStorage.setItem(cacheKey, JSON.stringify(initialRef.current));
         } catch {
           /* storage full or blocked */
         }
-        void fetchData();
+        startPolling(firstPollDelay(initialRef.current?.meta.generated_at, Date.now(), POLL_MS));
         return;
       }
       hydrateFromCache();
-      void fetchData();
+      startPolling(0);
     });
-    const id = setInterval(fetchData, POLL_MS);
     return () => {
       cancelled = true;
-      clearInterval(id);
+      window.clearTimeout(firstTimer);
+      window.clearInterval(interval);
       if (retryTimerRef.current) window.clearTimeout(retryTimerRef.current);
       abortRef.current?.abort();
     };

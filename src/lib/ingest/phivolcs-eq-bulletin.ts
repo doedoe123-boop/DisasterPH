@@ -298,6 +298,8 @@ function wantsBulletin(i: Incident): i is Incident & { metadata: { bulletin_url:
     i.source === "PHIVOLCS" &&
     i.event_type === "earthquake" &&
     typeof i.metadata.bulletin_url === "string" &&
+    // Details already merged (e.g. kept in the saved snapshot) are not read again.
+    i.metadata.eq_bulletin_loaded !== true &&
     Number(i.metadata.magnitude) >= BACKGROUND_MIN_MAGNITUDE
   );
 }

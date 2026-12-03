@@ -1,0 +1,112 @@
+# Saved snapshot of official data (fast first load)
+
+## Why
+
+Pages and `/api/incidents` used to wait while a cold serverless instance
+scraped every agency site (5–12 s on a first visit). Now the server keeps
+the last refresh in Supabase (table `incidents_snapshot`, one row) and
+answers from it at once.
+
+## How it works
+
+- **Every minute** Supabase pg_cron calls `/api/cron/refresh` with
+  `Authorization: Bearer <CRON_SECRET>`. The route loads the snapshot, fetches
+  only the sources that are due, and saves the snapshot again:
+  - PHIVOLCS tsunami information: every minute;
+  - everything else (PHIVOLCS earthquakes and volcanoes, PAGASA bulletins and
+    rainfall pages, NASA EONET): every 3 minutes.
+
+  "Due" is judged by each source's last fetch time stored in the snapshot,
+  not by the instance's memory, so a cold instance doesn't scrape everything.
+  Each run logs `[cron/refresh] fetched: …; skipped: …; saved: …` (Vercel →
+  Logs) and returns the same as JSON.
+- **The snapshot is loaded before any fetch.** A failed fetch keeps the last
+  known data and its `last_success_at`, as on a warm instance.
+- **Pages and `/api/incidents`** read the snapshot. An instance reads it again
+  at most every 30 seconds. If the data is older than 3 minutes (the cron job
+  stopped), the read starts one refresh per instance after the response
+  (`after()` from `next/server`).
+- **Nothing to read** (no row yet, or Supabase unreachable on a cold
+  instance): the page scrapes the sources and waits, as before. A run that
+  could not read the snapshot never saves over it.
+- **Never older over newer:** `save_incidents_snapshot` writes only if its
+  `generated_at` is newer than the saved one.
+- **Freshness is judged against the time now.** Source health is saved as it
+  was, so a snapshot 2 hours old shows "Unavailable" (and faint rain areas),
+  never "None active". `meta.generated_at` is when the data was produced,
+  not when the request was answered.
+- **Browser polling:** a server-rendered page first asks `/api/incidents`
+  after the normal minute, then every minute. A page whose data is over 5
+  minutes old (restored by Back or from the offline cache) asks at once.
+
+Server only: RLS on, no public policies, `anon` and `authenticated` revoked;
+only `SUPABASE_SERVICE_ROLE_KEY` reads and writes it. Public data only, no
+personal data.
+
+## Setup (production)
+
+Run each block in the Supabase SQL editor of the production project. Make sure
+no text is highlighted before clicking Run.
+
+1. Run all of `supabase/005_incidents_snapshot.sql`.
+
+   Check (should show `rowsecurity = true`):
+
+   ```sql
+   select relname, relrowsecurity as rowsecurity
+   from pg_class where relname = 'incidents_snapshot';
+   ```
+
+2. The job. It uses the same Vault secret as the tsunami job
+   (`disasterph_cron_secret`, see [background-push.md](background-push.md)).
+   Returns its id:
+
+   ```sql
+   select cron.schedule(
+     'disasterph-refresh',
+     '* * * * *',
+     $$
+     select net.http_get(
+       url := 'https://disaster-ph.vercel.app/api/cron/refresh',
+       headers := jsonb_build_object(
+         'Authorization',
+         'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'disasterph_cron_secret')
+       ),
+       timeout_milliseconds := 30000
+     );
+     $$
+   );
+   ```
+
+3. After 2–3 minutes:
+
+   ```sql
+   -- The job's answers, newest first (look for "fetched" and "saved":true).
+   select created, status_code, left(content, 300) as content
+   from net._http_response
+   where content like '%"fetched"%'
+   order by created desc
+   limit 5;
+
+   -- The saved row: its age and size.
+   select generated_at, now() - generated_at as age,
+          pg_size_pretty(pg_column_size(payload)::bigint) as stored,
+          pg_size_pretty(length(payload::text)::bigint) as as_text
+   from incidents_snapshot;
+   ```
+
+   `age` should stay under about a minute.
+
+Stop it with `select cron.unschedule('disasterph-refresh');`. The site keeps
+working without it: reads then refresh in the background when the data is
+older than 3 minutes.
+
+## Troubleshooting
+
+- **`saved: false` in every run:** check Vercel → Logs for
+  `[snapshot] save failed` (the migration not run, or
+  `SUPABASE_SERVICE_ROLE_KEY` missing) or `[snapshot] read failed`.
+- **`401`:** same causes as the tsunami job (`CRON_SECRET` in Vercel and the
+  Vault secret differ; redeploy after changing the Vercel value).
+- **Start over:** `delete from incidents_snapshot;` The next run saves a new
+  one (the first page view after that waits for a live scrape).

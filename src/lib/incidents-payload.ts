@@ -1,5 +1,5 @@
 import { ensureFreshData } from "@/lib/ingest/scheduler";
-import { getIncidents, getSourceHealth, getTsunamiInfos } from "@/lib/ingest/store";
+import { getDataTime, getIncidents, getSourceHealth, getTsunamiInfos } from "@/lib/ingest/store";
 import { tsunamiForQuake, tsunamiMetadata } from "@/lib/ingest/phivolcs-tsunami";
 import { buildDashboardStats, filterIncidentsByType } from "@/lib/incidents";
 import type { DashboardStats, Incident, SourceStatus } from "@/types/incident";
@@ -16,7 +16,12 @@ export interface IncidentsPayload {
   };
 }
 
-/** Server only: current incidents (refreshed if the cache is stale). */
+/**
+ * Server only: current incidents, from the saved snapshot (a refresh starts
+ * after the response if it is older than 3 minutes). generated_at is when
+ * the data was produced, not the time of this request; source freshness is
+ * still judged against the time now.
+ */
 export async function buildIncidentsPayload(
   type: string | null = null,
   source: string | null = null,
@@ -39,7 +44,7 @@ export async function buildIncidentsPayload(
       filters: { type: type ?? "all", source: source ?? "all" },
       stats: buildDashboardStats(incidents, sourceHealth),
       sources: sourceHealth,
-      generated_at: new Date().toISOString(),
+      generated_at: new Date(getDataTime() || Date.now()).toISOString(),
     },
   };
 }

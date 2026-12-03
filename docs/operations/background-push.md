@@ -94,7 +94,7 @@ no text is highlighted before clicking Run (only highlighted text is run).
    select cron.schedule(
      'disasterph-tsunami-check',
      '* * * * *',
-     $
+     $$
      select net.http_get(
        url := 'https://disaster-ph.vercel.app/api/cron/tsunami',
        headers := jsonb_build_object(
@@ -103,7 +103,7 @@ no text is highlighted before clicking Run (only highlighted text is run).
        ),
        timeout_milliseconds := 30000
      );
-     $
+     $$
    );
    ```
 
