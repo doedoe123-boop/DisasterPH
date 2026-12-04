@@ -27,7 +27,18 @@ import {
   type BaseMapState,
 } from "@/lib/map-fallback";
 import { TERRAIN_CONFIG, TERRAIN_SOURCE, disableTerrain, enableTerrain } from "@/lib/terrain";
-import { POPOVER_SIDE_ROOM, focusZoom, isInView, mapPadding, popoverFitsBesideZone, zonePadding } from "@/lib/map-camera";
+import {
+  POPOVER_SIDE_ROOM,
+  chipNeedsFit,
+  clearAreaOffset,
+  createChipFramer,
+  focusZoom,
+  isInView,
+  mapPadding,
+  popoverFitsBesideZone,
+  zoneLabelMaxWidth,
+  zonePadding,
+} from "@/lib/map-camera";
 import { centredOnQuake, offshoreContextBounds } from "@/lib/quake-context";
 import { areaAt, areaCollection, rainAreas, syncAreaLayers } from "@/lib/map-area-layers";
 import { loadProvinceAreas, type ProvinceAreas } from "@/lib/map-province-areas";
@@ -69,6 +80,9 @@ interface Props {
   bottomInset?: number;
   /** Changes each time an event is chosen from the list: bring it into view again. */
   focusRequest?: number;
+  /** Changes each time the resident picks a hazard chip: if none of the
+   *  shown events is in view, fit the map to them. Never changed by a refresh. */
+  chipFitRequest?: number;
   /** Height in pixels of controls over the top of the map (time chips). */
   topInset?: number;
   /** Wide screens: the chosen event's card, shown in a popover anchored to its marker. */
@@ -100,6 +114,11 @@ const NO_PLACES: SavedPlace[] = [];
 /** Top-left map buttons: 44 px on touch screens, compact with a label on wider ones. */
 const MAP_BUTTON =
   "flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-overlay/15 bg-[var(--bg-panel)]/90 px-2.5 py-1.5 text-[12px] font-medium text-[var(--text-primary)] shadow transition hover:bg-[var(--bg-panel)] disabled:opacity-60 sm:min-h-0 sm:min-w-0 aria-pressed:border-cyan-500/50";
+
+/** Hazard chip fit: at least this much around a lone event, and no closer
+ *  than this zoom (a province or two), so the place stays recognisable. */
+const CHIP_FIT_MIN_KM = 50;
+const CHIP_FIT_MAX_ZOOM = 8;
 
 /** Flat, north-up view of the whole country inside the unobstructed area. */
 function fitNational(map: MlMap, leftInset: number, duration: number, bottomInset = 0, topInset = 0) {
@@ -158,6 +177,7 @@ export default function MapLibreMapComponent({
   leftInset,
   bottomInset = 0,
   focusRequest = 0,
+  chipFitRequest = 0,
   topInset = 0,
   popover = null,
   hoverPreviews = true,
@@ -487,6 +507,9 @@ export default function MapLibreMapComponent({
     // resident moves the map; after that, leave their camera alone.
     const observer = new ResizeObserver(() => {
       map.resize();
+      if (map.getLayer(ZONE_LABEL_LAYER)) {
+        map.setLayoutProperty(ZONE_LABEL_LAYER, "text-max-width", zoneLabelMaxWidth(container.clientWidth));
+      }
       // A fit just asked for ("My places", "Show my location") often changes
       // the page above the map (the area summary): fit again at the new size.
       const recent = recentFitRef.current;
@@ -499,6 +522,26 @@ export default function MapLibreMapComponent({
     observer.observe(container);
     return () => observer.disconnect();
   }, [mapReady]);
+
+  // ── Hazard chip picked: show its events ──
+  // Only for a new chip pick (chipFramer); a data refresh re-runs this
+  // effect with the same request and never moves the camera. The map moves
+  // only when none of the events is well inside the clear area.
+  const [chipFramer] = useState(createChipFramer);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady || !chipFramer.take(chipFitRequest)) return;
+    const shown = incidents.filter((i) => Number.isFinite(i.latitude) && Number.isFinite(i.longitude));
+    const { clientWidth: w, clientHeight: h } = map.getContainer();
+    const padding = mapPadding(w, h, leftInsetRef.current, bottomInsetRef.current, topInsetRef.current);
+    const points = shown.map((i) => map.project([i.longitude, i.latitude]));
+    if (!chipNeedsFit(points, w, h, padding)) return;
+    userMovedRef.current = true;
+    const bounds = boundsAround(shown.map((i) => ({ lat: i.latitude, lon: i.longitude })), CHIP_FIT_MIN_KM);
+    // The phone list panel often changes height with the new list: re-fit then.
+    recentFitRef.current = { bounds, maxZoom: CHIP_FIT_MAX_ZOOM, at: Date.now() };
+    fitClear(map, bounds, CHIP_FIT_MAX_ZOOM, leftInsetRef.current, bottomInsetRef.current, topInsetRef.current);
+  }, [chipFitRequest, incidents, mapReady, chipFramer]);
 
   // ── Event markers as map layers (clustered earthquakes; see map-event-layers.ts) ──
   useEffect(() => {
@@ -576,7 +619,11 @@ export default function MapLibreMapComponent({
           const zoom = await source.getClusterExpansionZoom(Number(props.cluster_id));
           const [lng, lat] = (hit.geometry as GeoJSON.Point).coordinates;
           userMovedRef.current = true;
-          map.easeTo({ center: [lng, lat], zoom, duration: reduceMotion ? 0 : 500 });
+          // Into the middle of the clear area, so the split markers are not
+          // left under the phone list panel or the toolbar.
+          const { clientWidth: w, clientHeight: h } = map.getContainer();
+          const padding = mapPadding(w, h, leftInsetRef.current, bottomInsetRef.current, topInsetRef.current);
+          map.easeTo({ center: [lng, lat], zoom, offset: clearAreaOffset(padding), duration: reduceMotion ? 0 : 500 });
         } catch {
           /* cluster gone after a data refresh */
         }
@@ -911,7 +958,7 @@ export default function MapLibreMapComponent({
       zoom: inCluster ? Math.max(focusZoom(map.getZoom()), QUAKE_SPLIT_ZOOM) : focusZoom(map.getZoom()),
       // Centre the pin in the unobstructed area. (offset, not padding:
       // easeTo's padding would persist on the map after the move.)
-      offset: [(padding.left - padding.right) / 2, (padding.top - padding.bottom) / 2],
+      offset: clearAreaOffset(padding),
       duration: reduceMotion ? 0 : 700,
       essential: false,
     });
@@ -1259,11 +1306,12 @@ function syncHazardZones(map: MlMap, incidents: Incident[], labelText: string) {
       "text-field": ["get", "label"],
       "text-font": ["Noto Sans Bold"],
       "text-size": 12,
-      // Just inside the top of the circle, on one line, so it never sits
-      // under the controls above the zone.
+      // Just inside the top of the circle, so it never sits under the
+      // controls above the zone: one line on wide maps, a few short lines on
+      // phones, where the circle is small (updated on resize).
       "text-anchor": "top",
       "text-offset": [0, 0.4],
-      "text-max-width": 40,
+      "text-max-width": zoneLabelMaxWidth(map.getContainer().clientWidth),
       "text-allow-overlap": true,
       "text-ignore-placement": true,
     },

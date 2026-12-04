@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Info, Layers, X } from "lucide-react";
 import { t, type Locale } from "@/lib/i18n";
+import { announcePanelOpen, closeWhenOtherOpens } from "@/lib/map-panels";
 import { layerInfo } from "@/lib/layer-info";
 import { QUAKE_RANGES, type LayerKey, type QuakeRange } from "@/lib/quake-filters";
 
@@ -34,6 +35,9 @@ export function MapToolbar(props: MapToolbarProps) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const wrapRef = useRef<HTMLDivElement>(null);
+
+  // One map panel at a time: opening the legend closes Layers.
+  useEffect(() => closeWhenOtherOpens("layers", () => setOpen(false)), []);
 
   // Escape or a tap outside closes the panel.
   useEffect(() => {
@@ -89,7 +93,10 @@ export function MapToolbar(props: MapToolbarProps) {
           type="button"
           aria-expanded={open}
           aria-controls={panelId}
-          onClick={() => setOpen((v) => !v)}
+          onClick={() => {
+            if (!open) announcePanelOpen("layers");
+            setOpen(!open);
+          }}
           className="flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-overlay/15 bg-[var(--bg-panel)]/95 px-2.5 text-[13px] font-medium text-[var(--text-primary)] shadow-[var(--shadow-card)] backdrop-blur transition hover:bg-[var(--bg-panel)]"
         >
           <Layers aria-hidden className="h-4 w-4" />

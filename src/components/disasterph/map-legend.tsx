@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import { announcePanelOpen, closeWhenOtherOpens } from "@/lib/map-panels";
 import { ChevronDown, ChevronUp, Info } from "lucide-react";
 import { HAZARD_COLORS, SEVERITY_RING } from "@/lib/mapbox";
 import { RAIN_COLORS, VOLCANO_LEVEL_COLORS, VOLCANO_LEVEL_TEXT } from "@/lib/map-event-layers";
@@ -38,6 +39,8 @@ export function MapLegend({ locale }: { locale: Locale }) {
   // Starts closed on every screen: the map is often short (the feed and
   // filters take most of the height), and an open legend would cover it.
   const [expanded, setExpanded] = useState(false);
+  // One map panel at a time: opening Layers closes the legend.
+  useEffect(() => closeWhenOtherOpens("legend", () => setExpanded(false)), []);
   const panelId = useId();
 
   const severities = (["advisory", "watch", "warning", "critical"] as const).map((key) => ({
@@ -176,7 +179,10 @@ export function MapLegend({ locale }: { locale: Locale }) {
       </div>
       <button
         type="button"
-        onClick={() => setExpanded((v) => !v)}
+        onClick={() => {
+          if (!expanded) announcePanelOpen("legend");
+          setExpanded(!expanded);
+        }}
         aria-controls={panelId}
         aria-expanded={expanded}
         className="pointer-events-auto flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-overlay/15 bg-[var(--bg-panel)]/95 px-3 text-[13px] font-medium text-[var(--text-primary)] shadow-[var(--shadow-card)] backdrop-blur transition hover:bg-[var(--bg-panel)]"
