@@ -38,7 +38,7 @@ export function HazardEmptyState({
     const recent = readRecently(sourceStatuses, "PAGASA");
     link = { href: LINKS.pagasaTc, label: copy.pagasaTcLink };
     if (pagasa && noCycloneConfirmed(sourceStatuses)) {
-      message = copy.typhoonNone.replace("{time}", formatPHT(pagasa.last_success_at ?? pagasa.last_fetch_at));
+      message = copy.typhoonNone.replace("{time}", formatPHT(pagasa.last_success_at ?? pagasa.last_fetch_at, locale));
     } else if (pagasa && recent && pagasa.bulletin_state === "active") {
       message = copy.typhoonActive;
     } else {
@@ -49,7 +49,7 @@ export function HazardEmptyState({
     const rain = sourceStatuses.find((s) => s.source === "PAGASA_RAIN");
     message =
       rain && rain.last_success_at && noRainConfirmed(sourceStatuses)
-        ? copy.floodNone.replace("{time}", formatPHT(rain.last_success_at))
+        ? copy.floodNone.replace("{time}", formatPHT(rain.last_success_at, locale))
         : copy.floodUnknown;
     link = { href: LINKS.pagasaFlood, label: copy.pagasaFloodLink };
   } else if (filter === "volcano") {
@@ -58,7 +58,7 @@ export function HazardEmptyState({
     link = { href: LINKS.phivolcsVolcano, label: copy.phivolcsLink };
     message =
       volcano && volcano.status === "healthy"
-        ? copy.volcanoNone.replace("{time}", formatPHT(volcano.last_fetch_at))
+        ? copy.volcanoNone.replace("{time}", formatPHT(volcano.last_fetch_at, locale))
         : copy.volcanoUnknown;
   } else if (filter === "landslide") {
     message = copy.landslideNotCovered;

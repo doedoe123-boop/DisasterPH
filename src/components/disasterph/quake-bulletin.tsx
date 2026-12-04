@@ -101,7 +101,7 @@ export function QuakeBulletin({ incident, locale }: { incident: Incident; locale
       </p>
       {issued && (
         <p className="mt-0.5 text-[12px] text-[var(--text-muted)]" suppressHydrationWarning>
-          {copy.issued.replace("{time}", formatPHT(issued))}
+          {copy.issued.replace("{time}", formatPHT(issued, locale))}
         </p>
       )}
 

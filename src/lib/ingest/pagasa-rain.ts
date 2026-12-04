@@ -105,9 +105,18 @@ export function provincesOnly(areas: string): string {
   return provinceText(areas).replace(/\s+/g, " ").replace(/\s+([,.;])/g, "$1").trim();
 }
 
-/** For titles: at most three names, then "and N more" (PAGASA's words otherwise). */
+/** The names in PAGASA's list: "Quezon, Rizal and Laguna" -> ["Quezon", "Rizal", "Laguna"]. */
+export function areaNames(provinces: string): string[] {
+  return provinces.split(/,\s*|\s+and\s+/).map((n) => n.trim()).filter(Boolean);
+}
+
+/**
+ * For titles (English, used by shared links and pushes): at most three
+ * names, then "and N more" (PAGASA's words otherwise). The page shows the
+ * same in the visitor's language (incident-title.ts).
+ */
 export function shortAreaList(provinces: string): string {
-  const names = provinces.split(/,\s*|\s+and\s+/).map((n) => n.trim()).filter(Boolean);
+  const names = areaNames(provinces);
   return names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : provinces;
 }
 
@@ -456,6 +465,9 @@ export function rainIncidents(pageKey: string, url: string, product: RainProduct
           warning_level: LEVEL_WORD[lvl.level],
           level_areas: lvl.areas,
           level_provinces: provinces,
+          // For the title in the visitor's language (incident-title.ts).
+          title_kind: `Heavy Rainfall Warning (${LEVEL_WORD[lvl.level]})`,
+          title_provinces: areaNames(provinces).join("\n"),
           // Province shapes to shade (public/map/ph-provinces.geojson ids), comma-separated.
           province_psgcs: [...new Set(matches.flatMap((m) => m.psgcs))].join(","),
           hazard: lvl.hazard,
@@ -469,18 +481,25 @@ export function rainIncidents(pageKey: string, url: string, product: RainProduct
   const where = placeOf(matches);
   if (!where) return [];
   const names = where.provinces;
+  const kind = product.kind === "warning" ? "Heavy Rainfall Warning" : "Rainfall Advisory";
   const ext = `rain-${pageKey}-advisory`;
   return [{
     ...base,
     id: `PAGASA:${ext}`,
     external_id: ext,
-    title: `${product.kind === "warning" ? "Heavy Rainfall Warning" : "Rainfall Advisory"} · ${names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ")}`,
+    title: `${kind} · ${names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ")}`,
     description: product.body.join(" "),
     latitude: where.lat,
     longitude: where.lon,
     severity: "advisory",
     region: where.regions[0] ?? "",
-    metadata: common(part, url, where, { ...shared, product: product.kind === "warning" ? "rainfall_warning" : "rainfall_advisory" }),
+    metadata: common(part, url, where, {
+      ...shared,
+      product: product.kind === "warning" ? "rainfall_warning" : "rainfall_advisory",
+      // For the title in the visitor's language (incident-title.ts).
+      title_kind: kind,
+      title_provinces: names.join("\n"),
+    }),
   }];
 }
 

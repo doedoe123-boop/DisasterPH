@@ -112,7 +112,7 @@ export function AreaBar({
   return (
     <section
       aria-label={copy.label}
-      className="flex flex-col gap-2 px-4 pt-3 pb-1.5 md:flex-row md:items-center md:gap-4 md:px-5"
+      className="flex flex-col gap-2 px-4 pt-3 pb-1.5 md:flex-row md:flex-wrap md:items-center md:gap-x-4 md:gap-y-1.5 md:px-5"
     >
       {/* Phones: one row (picker + two icon buttons); labels stay for screen readers. */}
       <div className="flex min-w-0 items-center gap-2 sm:flex-wrap">
@@ -184,7 +184,8 @@ export function AreaBar({
           recentIncidents={recentIncidents}
         />
       </div>
-      <div className="min-w-0 text-[12px] leading-5 text-[var(--text-muted)]" role="status">
+      {/* Beside the controls when there is room (at least 16rem), otherwise below them: the controls never wrap to make room for it. */}
+      <div className="min-w-0 text-[12px] leading-5 text-[var(--text-muted)] md:flex-1 md:basis-64" role="status">
         {locateMessage ?? (
           <>
             <span className="text-[var(--text-primary)]">{summary}</span>

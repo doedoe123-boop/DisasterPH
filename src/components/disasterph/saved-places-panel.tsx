@@ -1,5 +1,6 @@
 "use client";
 
+import { incidentTitle } from "@/lib/incident-title";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -199,7 +200,7 @@ export function SavedPlacesPanel({
                           {risk.nearbyIncidents.slice(0, 3).map((incident) => (
                             <li key={incident.id} className="truncate text-[12px]">
                               <Link className="text-cyan-400 hover:text-cyan-300" href={`/pulse/${encodeURIComponent(incident.id)}`}>
-                                {incident.title}
+                                {incidentTitle(incident, locale)}
                               </Link>
                             </li>
                           ))}

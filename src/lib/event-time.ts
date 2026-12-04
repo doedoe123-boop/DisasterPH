@@ -1,5 +1,5 @@
 import type { Incident } from "@/types/incident";
-import { formatDateTime, formatRelativeTime } from "@/lib/incidents";
+import { dateLocale, formatDateTime, formatRelativeTime } from "@/lib/incidents";
 
 /**
  * How an event's time is shown. Every clock time carries its date and "PHT".
@@ -20,24 +20,24 @@ export function dateOnlyBulletin(incident: Incident): string | null {
 }
 
 /** "2026-11-25" -> "Nov 25, 2026" (the date in the Philippines). */
-export function formatBulletinDay(date: string): string {
+export function formatBulletinDay(date: string, locale: "en" | "fil" = "en"): string {
   const d = new Date(`${date}T12:00:00+08:00`);
   if (Number.isNaN(d.getTime())) return date;
-  return new Intl.DateTimeFormat("en-PH", { timeZone: PH_TIME_ZONE, dateStyle: "medium" }).format(d);
+  return new Intl.DateTimeFormat(dateLocale(locale), { timeZone: PH_TIME_ZONE, dateStyle: "medium" }).format(d);
 }
 
 /** "Nov 25" — compact date for tight rows. */
-function formatShortDay(value: string): string {
+function formatShortDay(value: string, locale: "en" | "fil" = "en"): string {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat("en-PH", { timeZone: PH_TIME_ZONE, month: "short", day: "numeric" }).format(d);
+  return new Intl.DateTimeFormat(dateLocale(locale), { timeZone: PH_TIME_ZONE, month: "short", day: "numeric" }).format(d);
 }
 
 /** Full time: "Nov 25, 2026, 7:29 AM PHT", or "Bulletin of Nov 25, 2026". */
 export function eventTimeFull(incident: Incident, locale: "en" | "fil"): string {
   const day = dateOnlyBulletin(incident);
-  if (day) return `${locale === "fil" ? "Bulletin noong" : "Bulletin of"} ${formatBulletinDay(day)}`;
-  return formatDateTime(incident.updated_at);
+  if (day) return `${locale === "fil" ? "Bulletin noong" : "Bulletin of"} ${formatBulletinDay(day, locale)}`;
+  return formatDateTime(incident.updated_at, locale);
 }
 
 /**
@@ -52,8 +52,8 @@ export function eventTimeWithAge(
   const day = dateOnlyBulletin(incident);
   if (day) {
     const label = locale === "fil" ? "Bulletin noong" : "Bulletin of";
-    return compact ? `${label} ${formatShortDay(`${day}T12:00:00+08:00`)}` : `${label} ${formatBulletinDay(day)}`;
+    return compact ? `${label} ${formatShortDay(`${day}T12:00:00+08:00`, locale)}` : `${label} ${formatBulletinDay(day, locale)}`;
   }
   const age = formatRelativeTime(incident.updated_at, locale, now);
-  return `${age} · ${compact ? formatShortDay(incident.updated_at) : formatDateTime(incident.updated_at)}`;
+  return `${age} · ${compact ? formatShortDay(incident.updated_at, locale) : formatDateTime(incident.updated_at, locale)}`;
 }

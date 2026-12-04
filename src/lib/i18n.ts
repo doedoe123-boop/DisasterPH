@@ -212,6 +212,7 @@ export const copy = {
         usgsFallback: "backup while PHIVOLCS is unavailable",
         backToList: "Back to list",
         rainBadge: "{level} warning",
+        rainAdvisoryBadge: "Rainfall Advisory",
         rainLevel: "Warning level",
         rainAreas: "Areas (PAGASA)",
         issued: "Issued",
@@ -299,6 +300,9 @@ export const copy = {
       },
       list: {
         sortLabel: "Sort",
+        /** A title with more places than it names: "Aurora, Quirino, Cagayan and 5 more". */
+        titleMore: "{list} and {n} more",
+        skipToFilters: "Skip to filters",
         newest: "Newest",
         severity: "Highest level",
         showMore: "Show {n} more",
@@ -886,7 +890,8 @@ export const copy = {
         checked: "sinuri {age}", // NEEDS NATIVE REVIEW
         usgsFallback: "pansamantala habang hindi maabot ang PHIVOLCS", // NEEDS NATIVE REVIEW
         backToList: "Bumalik sa listahan", // NEEDS NATIVE REVIEW
-        rainBadge: "{level} warning",
+        rainBadge: "Babala: {level}", // NEEDS NATIVE REVIEW
+        rainAdvisoryBadge: "Abiso sa ulan", // NEEDS NATIVE REVIEW
         rainLevel: "Antas ng babala", // NEEDS NATIVE REVIEW
         rainAreas: "Mga lugar (PAGASA)", // NEEDS NATIVE REVIEW
         issued: "Inilabas", // NEEDS NATIVE REVIEW
@@ -912,7 +917,7 @@ export const copy = {
         hazardPagasa: "Kaugnay na panganib (PAGASA)", // NEEDS NATIVE REVIEW
         alsoInWarning: "Kasama rin sa babalang ito (PAGASA)", // NEEDS NATIVE REVIEW
         rainAreasPagasa: "Mga lugar na binanggit ng PAGASA", // NEEDS NATIVE REVIEW
-        advisoryAreas: "Rainfall advisory (PAGASA)",
+        advisoryAreas: "Abiso sa ulan (PAGASA)", // NEEDS NATIVE REVIEW
         pagasaAdvice: "Payo ng PAGASA", // NEEDS NATIVE REVIEW
         forecastWater: "Inaasahang lebel ng tubig (PAGASA)", // NEEDS NATIVE REVIEW
         forecastRain: "Inaasahang ulan, susunod na 24 oras (PAGASA)", // NEEDS NATIVE REVIEW
@@ -974,6 +979,8 @@ export const copy = {
       },
       list: {
         sortLabel: "Ayos", // NEEDS NATIVE REVIEW
+        titleMore: "{list} at {n} pa", // NEEDS NATIVE REVIEW
+        skipToFilters: "Lumaktaw sa mga filter", // NEEDS NATIVE REVIEW
         newest: "Pinakabago", // NEEDS NATIVE REVIEW
         severity: "Pinakamataas na antas", // NEEDS NATIVE REVIEW
         showMore: "Ipakita ang {n} pa", // NEEDS NATIVE REVIEW
@@ -1014,21 +1021,21 @@ export const copy = {
         clusterMax: "max",
         volcano: "Bulkan: alert level ng PHIVOLCS (numero)", // NEEDS NATIVE REVIEW
         volcanoLevels: "Alert level 1 hanggang 5", // NEEDS NATIVE REVIEW
-        typhoon: "Bagyo: pinakamataas na wind signal", // NEEDS NATIVE REVIEW
-        rain: "Heavy Rainfall Warning ng PAGASA: R = Red, O = Orange, Y = Yellow (A = Rainfall Advisory); nasa gitna ng mga nakalistang probinsya", // NEEDS NATIVE REVIEW
+        typhoon: "Bagyo: pinakamataas na signal ng hangin (wind signal)", // NEEDS NATIVE REVIEW
+        rain: "Babala ng PAGASA sa malakas na ulan (Heavy Rainfall Warning): R = Pula (Red), O = Kahel (Orange), Y = Dilaw (Yellow); A = Abiso sa ulan (Rainfall Advisory); nasa gitna ng mga nakalistang probinsya", // NEEDS NATIVE REVIEW
         basin: "Flood status ng river basin (PAGASA), hal. FW = Flood Watch", // NEEDS NATIVE REVIEW
         rainArea: "Lugar ng babala sa ulan (PAGASA): ang mga probinsyang binanggit nito, sa kulay nito; malabo at putol-putol ang guhit kapag hindi nabasa ang PAGASA kamakailan (huling alam)", // NEEDS NATIVE REVIEW
         tsunami: "Tsunami bulletin ng PHIVOLCS: TW = Tsunami Warning, TA = Tsunami Advisory; nasa gitna ng mga nakasaad na baybaying probinsya", // NEEDS NATIVE REVIEW
         ringTitle: "Kulay ng gilid ng lindol = antas", // NEEDS NATIVE REVIEW
         age: "Mas malabong lindol = mas luma (buo = nakaraang oras)", // NEEDS NATIVE REVIEW
-        levelsTitle: "Sariling label ng DisasterPH ang Info, Bantayan, Babala, Kritikal:", // NEEDS NATIVE REVIEW
+        levelsTitle: "Sariling label ng DisasterPH ang Paalala, Bantayan, Babala, Kritikal:", // NEEDS NATIVE REVIEW
         levelDefs: {
-          advisory: "mas mababa sa M4.0 · Alert Level 1 · Rainfall Advisory", // NEEDS NATIVE REVIEW
+          advisory: "mas mababa sa M4.0 · Alert Level 1 · Abiso sa ulan (Rainfall Advisory)", // NEEDS NATIVE REVIEW
           watch: "M4.0 hanggang 4.9 · Alert Level 2 · Signal No. 1 · Yellow na ulan · Flood Watch", // NEEDS NATIVE REVIEW
           warning: "M5.0 hanggang 6.4 · Alert Level 3 · Signal No. 2 · Orange na ulan", // NEEDS NATIVE REVIEW
           critical: "M6.5+ · Alert Level 4 hanggang 5 · Signal No. 3+ · Red na ulan", // NEEDS NATIVE REVIEW
         },
-        official: "Opisyal: magnitude, alert level ng PHIVOLCS, at wind signal, antas ng rainfall warning at status ng river basin ng PAGASA.", // NEEDS NATIVE REVIEW
+        official: "Opisyal: magnitude, alert level ng PHIVOLCS, at signal ng hangin, antas ng babala sa ulan at status ng river basin ng PAGASA.", // NEEDS NATIVE REVIEW
         dangerZone: "Danger zone ng bulkan (radius mula sa PHIVOLCS); may balangkas at label kapag pinili", // NEEDS NATIVE REVIEW
         track: "Dinaanan ng bagyo (NASA EONET); putol-putol = forecast", // NEEDS NATIVE REVIEW
         note: "Pindutin ang marker para sa detalye. Nakasulat din ang antas sa bawat popup at listahan.", // NEEDS NATIVE REVIEW
@@ -1389,7 +1396,7 @@ export const copy = {
       },
     },
     severity: {
-      advisory: "Info",
+      advisory: "Paalala", // NEEDS NATIVE REVIEW
       watch: "Bantayan",
       warning: "Babala",
       critical: "Kritikal",

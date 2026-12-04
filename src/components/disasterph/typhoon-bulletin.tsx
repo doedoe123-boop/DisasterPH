@@ -87,14 +87,14 @@ export function TyphoonBulletin({ incident, locale }: { incident: Incident; loca
       )}
       <p className="mt-1 text-[12px] text-[var(--text-muted)]" suppressHydrationWarning>
         {m.bulletin_no != null && `${copy.bulletinNo.replace("{no}", String(m.bulletin_no))} · `}
-        {copy.issued.replace("{time}", formatPHT(incident.updated_at))}
+        {copy.issued.replace("{time}", formatPHT(incident.updated_at, locale))}
         {typeof m.next_bulletin === "string" && m.next_bulletin ? ` ${m.next_bulletin}` : ""}
       </p>
 
       {m.bulletin_stale === true && (
         <p className="mt-3 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-[12px] leading-5 text-amber-300" role="status" suppressHydrationWarning>
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>{copy.stale.replace("{time}", formatPHT(incident.updated_at))}</span>
+          <span>{copy.stale.replace("{time}", formatPHT(incident.updated_at, locale))}</span>
         </p>
       )}
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { incidentTitle } from "@/lib/incident-title";
 import Link from "next/link";
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, ExternalLink, MapPinned, X } from "lucide-react";
@@ -81,7 +82,7 @@ export function EventCard(props: CardProps) {
   const fallback = (
     <div className="flex items-start gap-2 p-3.5 text-[13px]">
       <Link href={`/pulse/${encodeURIComponent(props.incident.id)}`} className="flex-1 font-semibold underline">
-        {props.incident.title}
+        {incidentTitle(props.incident, props.locale)}
       </Link>
       <button type="button" onClick={props.onClose} aria-label={copy.close} className="flex h-11 w-11 items-center justify-center">
         <X aria-hidden className="h-4 w-4" />
@@ -152,7 +153,7 @@ function EventCardBody({
     const pdz = Number(m.pdz_radius_km);
     if (Number.isFinite(pdz) && pdz > 0) stats.push({ label: copy.dangerZone, value: copy.radiusKm.replace("{n}", String(pdz)) });
     const day = dateOnlyBulletin(incident);
-    if (day) stats.push({ label: copy.bulletin, value: formatBulletinDay(day) });
+    if (day) stats.push({ label: copy.bulletin, value: formatBulletinDay(day, locale) });
     if (typeof m.alert_status === "string" && m.alert_status)
       meaning.push({ items: [copy.volcanoMeaning.replace("{n}", String(level)).replace("{status}", m.alert_status)] });
     const hazards = lines(m.hazards);
@@ -221,10 +222,12 @@ function EventCardBody({
   } else if (pagasaFlood) {
     const level = typeof m.warning_level === "string" ? m.warning_level : null;
     const product = m.product === "rainfall_warning" ? "Heavy Rainfall Warning" : "Rainfall Advisory";
-    badge = level ? copy.rainBadge.replace("{level}", level) : product;
+    // Badges are ours (in the visitor's language); the product name and number stay as PAGASA publishes them below.
+    badge = level ? copy.rainBadge.replace("{level}", level) : m.product === "rainfall_warning" ? product : copy.rainAdvisoryBadge;
     // Heading: the provinces; PAGASA's full list (with towns) is below.
     const provinces = typeof m.level_provinces === "string" && m.level_provinces ? m.level_provinces : null;
-    heading = level && (provinces ?? (typeof m.level_areas === "string" ? m.level_areas : null)) || incident.title.split(" · ").slice(1).join(" · ") || incident.title;
+    const shownTitle = incidentTitle(incident, locale);
+    heading = level && (provinces ?? (typeof m.level_areas === "string" ? m.level_areas : null)) || shownTitle.split(" · ").slice(1).join(" · ") || shownTitle;
     subline = [
       `${product}${m.product_no != null ? ` No. ${m.product_no}` : ""}`,
       typeof m.office === "string" ? m.office : null,
@@ -242,7 +245,7 @@ function EventCardBody({
     if (m.bulletin_stale === true) notes.unshift(copy.staleWarning);
     // PAGASA not read in the last 15 minutes: this is the last known warning (its area is drawn faint).
     if (!readRecently(sourceStatuses, "PAGASA_RAIN") && status?.last_success_at) {
-      notes.unshift(copy.rainLastKnown.replace("{time}", formatPHT(status.last_success_at)));
+      notes.unshift(copy.rainLastKnown.replace("{time}", formatPHT(status.last_success_at, locale)));
     }
   } else {
     badge = eventLabel(incident.event_type, locale);

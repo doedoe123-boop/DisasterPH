@@ -1,5 +1,6 @@
 "use client";
 
+import { incidentTitle } from "@/lib/incident-title";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { CommunityReport, Incident, SourceStatus } from "@/types/incident";
@@ -32,7 +33,7 @@ import { areaAt, areaCollection, rainAreas, syncAreaLayers } from "@/lib/map-are
 import { loadProvinceAreas, type ProvinceAreas } from "@/lib/map-province-areas";
 import { formatPHT } from "@/lib/source-info";
 import { displayRegion } from "@/lib/geo/ph-regions";
-import { eventLabel, severityText, t } from "@/lib/i18n";
+import { eventLabel, severityText, t, type Locale } from "@/lib/i18n";
 import { useLocale } from "@/hooks/useLocale";
 import { MapLegend } from "@/components/disasterph/map-legend";
 import { applyBaseLabels } from "@/lib/map-labels";
@@ -540,15 +541,16 @@ export default function MapLibreMapComponent({
     syncAreaLayers(map, areaData, selectedIncidentId || null);
   }, [areaData, mapReady, selectedIncidentId]);
   // Text for the area tooltip, read by the long-lived hover handler.
-  const areaCopyRef = useRef({ tooltip: "", lastKnown: "", asOf: null as string | null });
+  const areaCopyRef = useRef({ tooltip: "", lastKnown: "", asOf: null as string | null, locale: "en" as Locale });
   useEffect(() => {
     const rain = sourceStatuses.find((x) => x.source === "PAGASA_RAIN");
     areaCopyRef.current = {
       tooltip: mapCopy.rainAreaTooltip,
       lastKnown: mapCopy.areaLastKnown,
       asOf: rain?.last_success_at ?? null,
+      locale,
     };
-  }, [mapCopy, sourceStatuses]);
+  }, [mapCopy, sourceStatuses, locale]);
 
   // Taps and hover on markers and clusters (registered once per map).
   useEffect(() => {
@@ -603,7 +605,7 @@ export default function MapLibreMapComponent({
         node.appendChild(line);
         if (area.stale && copy.asOf) {
           const note = document.createElement("p");
-          note.textContent = copy.lastKnown.replace("{time}", formatPHT(copy.asOf));
+          note.textContent = copy.lastKnown.replace("{time}", formatPHT(copy.asOf, copy.locale));
           node.appendChild(note);
         }
         areaTip ??= new ml.Popup({ closeButton: false, closeOnClick: false, offset: 12, className: "bantay-popup", maxWidth: "260px", focusAfterOpen: false }).addTo(map);
@@ -1423,7 +1425,7 @@ function buildPopupContent(incident: Incident, locale: "en" | "fil"): HTMLElemen
     textEl(
       "div",
       "font-size:13px;font-weight:600;color:var(--text-primary);line-height:1.3;",
-      String(incident.title),
+      incidentTitle(incident, locale),
     ),
   );
 

@@ -37,7 +37,7 @@ export function VolcanoAdvisoryBox({ incident, locale, full = false }: { inciden
       <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider opacity-80" suppressHydrationWarning>
         <TriangleAlert aria-hidden className="h-3.5 w-3.5 shrink-0" />
         {copy.volcanoAdvisory}
-        {typeof m.advisory_issued_at === "string" ? ` · ${copy.tsunamiIssued.replace("{time}", formatDateTime(m.advisory_issued_at))}` : ""}
+        {typeof m.advisory_issued_at === "string" ? ` · ${copy.tsunamiIssued.replace("{time}", formatDateTime(m.advisory_issued_at, locale))}` : ""}
       </p>
       <p className="mt-0.5 font-bold">{m.advisory_title}</p>
       {shown.map((p) => (

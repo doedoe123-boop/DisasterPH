@@ -963,3 +963,40 @@ select {
 [data-theme="day"] .event-card-badge {
   color: hsl(22 90% 32%);
 }
+
+/* ── Keyboard focus (QA #13): a 2 px solid ring, at least 3:1 against the
+   page in both themes. Elements focused only by script (tabindex="-1",
+   e.g. a card heading) keep no ring. */
+:root {
+  --focus-ring: hsl(162 80% 50%);
+}
+[data-theme="day"] {
+  --focus-ring: hsl(172 90% 22%);
+}
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
+/* ── Active filter chip and nav label on the light theme (QA #9): the
+   dark-theme oranges and reds are too pale on white (WCAG AA 4.5:1). */
+[data-theme="day"] .chip-active,
+[data-theme="day"] .chip-active .chip-badge {
+  color: hsl(22 100% 30%);
+}
+[data-theme="day"] .chip-active .chip-badge {
+  background: hsl(28 100% 88%);
+}
+[data-theme="day"] .chip-active-critical,
+[data-theme="day"] .chip-active-critical .chip-badge {
+  color: hsl(0 75% 38%);
+}
+[data-theme="day"] .chip-active-critical .chip-badge {
+  background: hsl(0 90% 92%);
+}
+[data-theme="day"] .header-nav-link.is-active span {
+  color: hsl(22 100% 30%);
+}
