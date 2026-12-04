@@ -53,6 +53,10 @@ export function popoverFitsBesideZone(width: number, leftInset = 0): boolean {
  *  the top left (3 × 44 px + gaps, from 12 px): fits keep that width clear. */
 export const PHONE_BUTTON_ROW_RIGHT = 164;
 
+/** Phones: MapLibre's zoom, compass and attribution column at the right
+ *  (12 px from the edge, 29 px wide): fits keep it clear. */
+export const PHONE_CONTROL_COLUMN = 60;
+
 /**
  * Padding for fitting something to look at (a volcano danger zone, saved
  * places, the device's location): the clear map area, the phone button row
@@ -68,14 +72,68 @@ export function zonePadding(
   besidePopover = false,
 ): Padding {
   const p = mapPadding(width, height, leftInset, bottomInset, topInset);
-  // Phones: the bottom sheet leaves little map, so trim the side margins
-  // (the circle is centred; the zoom buttons stay clear of it).
+  // Phones: the bottom sheet leaves little map. Trim the bottom margin, and
+  // keep the button row (left) and the zoom column (right) clear of the circle.
   const small = width < 640;
   return {
     top: p.top,
     bottom: small ? Math.max(4, p.bottom - 24) : p.bottom,
     left: small ? Math.max(p.left, PHONE_BUTTON_ROW_RIGHT) : p.left,
-    right: p.right + (besidePopover ? POPOVER_SIDE_ROOM : 0),
+    right: (small ? Math.max(p.right, PHONE_CONTROL_COLUMN) : p.right) + (besidePopover ? POPOVER_SIDE_ROOM : 0),
+  };
+}
+
+/** Maps narrower than this wrap a danger zone's label onto a few short
+ *  lines, so it stays inside the circle and clear of the map's buttons. */
+export const NARROW_ZONE_LABEL_WIDTH = 640;
+
+/** The zone label's line width in ems: one line on wide maps; on narrow
+ *  ones about 145 px, so two lines: inside the circle, clear of the
+ *  marker in its middle. */
+export function zoneLabelMaxWidth(mapWidth: number): number {
+  return mapWidth < NARROW_ZONE_LABEL_WIDTH ? 12 : 40;
+}
+
+/** Offset that puts `center` in the middle of the padded (clear) area. Used
+ *  with easeTo instead of padding, which would stay on the map afterwards. */
+export function clearAreaOffset(padding: Padding): [number, number] {
+  return [(padding.left - padding.right) / 2, (padding.top - padding.bottom) / 2];
+}
+
+/** How far inside the clear area an event must be to count as "in view" for
+ *  a hazard chip: a marker or cluster half under an edge does not count. */
+export const CHIP_VIEW_MARGIN = 40;
+
+/**
+ * Hazard chips: true when none of the chosen hazard's events sits well inside
+ * the clear part of the map, so picking the chip should fit the map to them.
+ */
+export function chipNeedsFit(
+  points: { x: number; y: number }[],
+  width: number,
+  height: number,
+  padding: Padding,
+): boolean {
+  if (points.length === 0) return false;
+  const m = CHIP_VIEW_MARGIN;
+  const inner = { top: padding.top + m, bottom: padding.bottom + m, left: padding.left + m, right: padding.right + m };
+  return !points.some((p) => isInView(p, width, height, inner));
+}
+
+/**
+ * Hazard chip reframes happen only when the resident picks a chip. The page
+ * counts chip picks; the map remembers the last pick it handled, so a data
+ * refresh (same count) never moves the camera.
+ */
+export function createChipFramer() {
+  let handled = 0;
+  return {
+    /** True once for each new chip pick (`request` > 0 and not seen yet). */
+    take(request: number): boolean {
+      if (request <= 0 || request === handled) return false;
+      handled = request;
+      return true;
+    },
   };
 }
 

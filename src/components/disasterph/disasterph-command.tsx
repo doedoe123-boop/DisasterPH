@@ -145,6 +145,8 @@ export function DisasterPHCommand({ initial, initialView = {} }: { initial?: Inc
   // Bumped whenever an event is chosen from the list, so the map brings it
   // into view even if it was already selected (e.g. after zooming out).
   const [focusRequest, setFocusRequest] = useState(linked.id ? 1 : 0);
+  // Counts hazard chip picks (only the chip buttons change it).
+  const [chipFitRequest, setChipFitRequest] = useState(0);
   // Height of the collapsed list panel (measured), kept clear when fitting the country.
   const [sheetPeek, setSheetPeek] = useState(0);
   const narrow = useNarrowScreen();
@@ -532,14 +534,16 @@ export function DisasterPHCommand({ initial, initialView = {} }: { initial?: Inc
                               : "chip-active border-orange-500/40 bg-orange-500/12 text-orange-400 shadow-[0_0_12px_rgba(255,140,66,0.08)]"
                             : "border-overlay/10 bg-overlay/4 text-[var(--text-muted)] hover:bg-overlay/8 hover:text-[var(--text-primary)] hover:border-overlay/15"
                         }`}
-                        onClick={() =>
+                        onClick={() => {
                           setActiveFilter(
                             chip.value as
                               | IncidentEventType
                               | "all"
                               | "critical",
-                          )
-                        }
+                          );
+                          // A resident's pick: the map may reframe to show these events.
+                          setChipFitRequest((n) => n + 1);
+                        }}
                       >
                         {chip.icon && <chip.icon className="h-4 w-4" />}
                         <span>{chip.label}</span>
@@ -606,6 +610,7 @@ export function DisasterPHCommand({ initial, initialView = {} }: { initial?: Inc
               // Keep the collapsed list panel clear when fitting the country.
               mapBottomInset={narrow && !focusMode ? sheetPeek : 0}
               focusRequest={focusRequest}
+              chipFitRequest={chipFitRequest}
               // Focus-mode incident card: absolute left-4 (16px) + w-[320px].
               mapLeftInset={0}
               popover={

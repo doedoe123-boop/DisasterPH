@@ -91,6 +91,8 @@ interface CommandMapProps {
   mapBottomInset?: number;
   /** Changes each time an event is chosen from the list. */
   focusRequest?: number;
+  /** Changes each time the resident picks a hazard chip. */
+  chipFitRequest?: number;
   /** Controls over the top of the map (earthquake time chips, Layers). */
   toolbar?: ReactNode;
   /** Wide screens: the chosen event's card, anchored to its marker. */
@@ -122,6 +124,7 @@ export function CommandMap({
   mapLeftInset = 0,
   mapBottomInset = 0,
   focusRequest = 0,
+  chipFitRequest = 0,
   toolbar = null,
   popover = null,
   hoverPreviews = true,
@@ -157,6 +160,7 @@ export function CommandMap({
         popover={popover}
         hoverPreviews={hoverPreviews}
         focusRequest={focusRequest}
+        chipFitRequest={chipFitRequest}
         savedPlaces={savedPlaces}
         showPlacePins={showPlacePins}
         onMyPlaces={onMyPlaces}
