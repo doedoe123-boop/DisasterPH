@@ -62,11 +62,16 @@ export function buildDashboardStats(
  */
 const PH_TIME_ZONE = "Asia/Manila";
 
+/** Dates in the visitor's language: "Dec 3" / "Dis 3" (clock times are the same). */
+export function dateLocale(locale: "en" | "fil" = "en"): string {
+  return locale === "fil" ? "fil-PH" : "en-PH";
+}
+
 /** e.g. "4:15 PM PHT" */
-export function formatShortTime(value: string) {
+export function formatShortTime(value: string, locale: "en" | "fil" = "en") {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
-  return `${new Intl.DateTimeFormat("en-PH", {
+  return `${new Intl.DateTimeFormat(dateLocale(locale), {
     timeZone: PH_TIME_ZONE,
     hour: "numeric",
     minute: "2-digit",
@@ -74,10 +79,10 @@ export function formatShortTime(value: string) {
 }
 
 /** e.g. "Nov 22, 2026, 4:15 PM PHT" */
-export function formatDateTime(value: string) {
+export function formatDateTime(value: string, locale: "en" | "fil" = "en") {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
-  return `${new Intl.DateTimeFormat("en-PH", {
+  return `${new Intl.DateTimeFormat(dateLocale(locale), {
     timeZone: PH_TIME_ZONE,
     dateStyle: "medium",
     timeStyle: "short",

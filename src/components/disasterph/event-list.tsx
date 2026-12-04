@@ -1,5 +1,6 @@
 "use client";
 
+import { incidentTitle } from "@/lib/incident-title";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import {
@@ -58,7 +59,7 @@ function useScrollToSelected(listRef: React.RefObject<HTMLUListElement | null>, 
 export function SortToggle({ sort, onSort, locale }: { sort: ListSort; onSort: (s: ListSort) => void; locale: Locale }) {
   const copy = t(locale).common.list;
   return (
-    <div role="group" aria-label={copy.sortLabel} className="flex items-center gap-1.5 px-4 py-2 lg:px-5">
+    <div role="group" aria-label={copy.sortLabel} className="flex min-w-0 flex-wrap items-center gap-1.5 px-4 py-2 lg:px-5">
       <span aria-hidden className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-dim)]">
         {copy.sortLabel}
       </span>
@@ -68,7 +69,7 @@ export function SortToggle({ sort, onSort, locale }: { sort: ListSort; onSort: (
           type="button"
           aria-pressed={sort === key}
           onClick={() => onSort(key)}
-          className={`min-h-11 rounded-lg border px-2.5 text-[12px] font-semibold transition lg:min-h-8 ${
+          className={`min-h-11 min-w-0 rounded-lg border px-2.5 py-1 text-left text-[12px] font-semibold leading-tight transition lg:min-h-8 ${
             sort === key
               ? "border-orange-500/50 bg-orange-500/12 text-[var(--text-primary)]"
               : "border-overlay/10 text-[var(--text-muted)] hover:bg-overlay/6"
@@ -139,7 +140,7 @@ export function EventRow({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block break-words text-[14px] font-semibold leading-snug text-[var(--text-primary)]">
-            {incident.title}
+            {incidentTitle(incident, locale)}
           </span>
           <span className="mt-1 flex flex-wrap items-center gap-x-2">
             <span
@@ -162,7 +163,7 @@ export function EventRow({
       </button>
       <Link
         href={`/pulse/${encodeURIComponent(incident.id)}`}
-        aria-label={`${i18n.common.viewFullDetail}: ${incident.title}`}
+        aria-label={`${i18n.common.viewFullDetail}: ${incidentTitle(incident, locale)}`}
         className="flex w-11 shrink-0 items-center justify-center text-[var(--text-dim)] transition hover:text-[var(--text-primary)]"
       >
         <ArrowUpRight aria-hidden className="h-4 w-4" />
@@ -278,7 +279,7 @@ export function EventSheet({
         ref={ref}
         role="dialog"
         aria-modal="false"
-        aria-label={chosen.title}
+        aria-label={incidentTitle(chosen, list.locale)}
         className="event-sheet event-sheet-card pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex max-h-[55%] flex-col rounded-t-2xl border-t border-overlay/12 bg-[var(--bg-panel)] shadow-[0_-8px_24px_rgba(0,0,0,0.25)] lg:hidden"
       >
         <div

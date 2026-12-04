@@ -367,7 +367,7 @@ export function DisasterPHCommand({ initial, initialView = {} }: { initial?: Inc
             <span className="min-w-0 flex-1" suppressHydrationWarning>
               {!isOnline &&
                 (generatedAt
-                  ? i18n.common.offlineSaved.replace("{time}", formatDateTime(generatedAt))
+                  ? i18n.common.offlineSaved.replace("{time}", formatDateTime(generatedAt, locale))
                   : i18n.common.offlineSavedNoTime)}
               {/* Offline, the outline map speaks for itself: one short line keeps
                   the phone map usable. Online, say why the map looks plain. */}
@@ -398,6 +398,19 @@ export function DisasterPHCommand({ initial, initialView = {} }: { initial?: Inc
               transition={{ duration: 0.25, ease: "easeInOut" }}
               className="hidden shrink-0 flex-col border-r border-overlay/10 bg-[var(--bg-panel-strong)] lg:flex overflow-hidden"
             >
+              {/* Keyboard: straight to the hazard filters instead of through the whole list. */}
+              <a
+                href="#hazard-filters"
+                onClick={(e) => {
+                  const chip = document.querySelector<HTMLElement>('#hazard-filters [aria-pressed="true"]');
+                  if (!chip) return;
+                  e.preventDefault();
+                  chip.focus();
+                }}
+                className="sr-only focus:not-sr-only focus:m-2 focus:flex focus:min-h-11 focus:items-center focus:rounded-lg focus:border focus:border-overlay/15 focus:bg-[var(--bg-panel)] focus:px-3 focus:text-[13px] focus:font-semibold focus:text-[var(--text-primary)]"
+              >
+                {i18n.common.list.skipToFilters}
+              </a>
               <div className="flex items-center justify-between px-5 py-4 border-b border-overlay/8">
                 <h2 className="text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--text-dim)]">
                   {i18n.nav.recentEvents}
@@ -500,7 +513,7 @@ export function DisasterPHCommand({ initial, initialView = {} }: { initial?: Inc
                 <div className="hidden md:flex items-center gap-1.5 text-[var(--text-dim)]">
                   <Activity className="h-[18px] w-[18px]" />
                 </div>
-                <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-1 px-1 md:flex-wrap md:overflow-visible">
+                <div id="hazard-filters" className="flex gap-2 overflow-x-auto scrollbar-none -mx-1 px-1 md:flex-wrap md:overflow-visible">
                   {filterChips.map((chip) => {
                     const badge = chipBadge(chip.value);
                     const active = activeFilter === chip.value;
@@ -509,13 +522,14 @@ export function DisasterPHCommand({ initial, initialView = {} }: { initial?: Inc
                       <motion.button
                         key={chip.value}
                         type="button"
+                        aria-pressed={active}
                         whileHover={{ scale: 1.03 }}
                         whileTap={{ scale: 0.97 }}
                         className={`flex items-center justify-center gap-1.5 md:gap-2 rounded-lg border px-3 md:px-4 py-2 md:py-2.5 text-[12px] md:text-[13px] font-semibold transition-all whitespace-nowrap shrink-0 ${
                           active
                             ? chip.value === "critical"
-                              ? "border-red-500/50 bg-red-500/15 text-red-400 shadow-[0_0_12px_rgba(255,93,93,0.1)]"
-                              : "border-orange-500/40 bg-orange-500/12 text-orange-400 shadow-[0_0_12px_rgba(255,140,66,0.08)]"
+                              ? "chip-active-critical border-red-500/50 bg-red-500/15 text-red-400 shadow-[0_0_12px_rgba(255,93,93,0.1)]"
+                              : "chip-active border-orange-500/40 bg-orange-500/12 text-orange-400 shadow-[0_0_12px_rgba(255,140,66,0.08)]"
                             : "border-overlay/10 bg-overlay/4 text-[var(--text-muted)] hover:bg-overlay/8 hover:text-[var(--text-primary)] hover:border-overlay/15"
                         }`}
                         onClick={() =>
@@ -530,7 +544,7 @@ export function DisasterPHCommand({ initial, initialView = {} }: { initial?: Inc
                         {chip.icon && <chip.icon className="h-4 w-4" />}
                         <span>{chip.label}</span>
                         <span
-                          className={`ml-0.5 rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                          className={`chip-badge ml-0.5 rounded-md px-2 py-0.5 text-[11px] font-bold ${
                             active
                               ? chip.value === "critical"
                                 ? "bg-red-500/20 text-red-300"

@@ -1,5 +1,6 @@
 "use client";
 
+import { incidentTitle } from "@/lib/incident-title";
 import { displayRegion } from "@/lib/geo/ph-regions";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -416,7 +417,7 @@ function EventCard({ incident }: { incident: Incident }) {
 
             {/* Title */}
             <h3 className="mt-2 text-[16px] font-bold leading-snug text-[var(--text-primary)] transition group-hover:text-orange-200">
-              {incident.title}
+              {incidentTitle(incident, locale)}
             </h3>
 
             <p className="mt-1.5 text-[13px] leading-5 text-[var(--text-muted)]">

@@ -61,7 +61,7 @@ export function TsunamiInfoBox({ incident, locale }: { incident: Incident; local
     <div className={`tsunami-box mt-3 rounded-lg border p-2.5 text-[12.5px] leading-5 ${TONE[kind] ?? TONE.other}`}>
       <p className="text-[11px] font-semibold uppercase tracking-wider opacity-80" suppressHydrationWarning>
         {copy.tsunamiInfo.replace("{n}", String(m.tsunami_no ?? "?"))}
-        {typeof m.tsunami_issued_at === "string" ? ` · ${copy.tsunamiIssued.replace("{time}", formatDateTime(m.tsunami_issued_at))}` : ""}
+        {typeof m.tsunami_issued_at === "string" ? ` · ${copy.tsunamiIssued.replace("{time}", formatDateTime(m.tsunami_issued_at, locale))}` : ""}
       </p>
       {typeof m.tsunami_heading === "string" && <p className="mt-0.5 font-bold">{m.tsunami_heading}</p>}
       {lines(m.tsunami_evaluation).map((l) => <p key={l} className="mt-1">{l}</p>)}
@@ -114,7 +114,7 @@ export function TsunamiBanner({
               <Siren aria-hidden className="h-4 w-4 shrink-0 self-center" />
               <strong className="text-[14px]">{String(m.tsunami_heading)}</strong>
               <span className="text-[12px] opacity-90" suppressHydrationWarning>
-                {copy.tsunamiInfo.replace("{n}", String(m.tsunami_no ?? "?"))} · {copy.tsunamiIssued.replace("{time}", formatDateTime(i.updated_at))}
+                {copy.tsunamiInfo.replace("{n}", String(m.tsunami_no ?? "?"))} · {copy.tsunamiIssued.replace("{time}", formatDateTime(i.updated_at, locale))}
               </span>
             </p>
             {action && <p className="mt-1 font-semibold">{action}</p>}
@@ -174,7 +174,7 @@ export function TsunamiBulletin({ incident, locale }: { incident: Incident; loca
   return (
     <section className={`rounded-xl border p-5 text-sm leading-6 ${TONE[kind] ?? TONE.other}`} aria-labelledby="tsunami-bulletin-title">
       <h2 id="tsunami-bulletin-title" className="text-[11px] font-semibold uppercase tracking-[0.2em]" suppressHydrationWarning>
-        {copy.tsunamiInfo.replace("{n}", String(m.tsunami_no ?? "?"))} · {copy.tsunamiIssued.replace("{time}", formatDateTime(incident.updated_at))}
+        {copy.tsunamiInfo.replace("{n}", String(m.tsunami_no ?? "?"))} · {copy.tsunamiIssued.replace("{time}", formatDateTime(incident.updated_at, locale))}
       </h2>
       <p className="mt-1 text-lg font-bold">{String(m.tsunami_heading)}</p>
       {typeof m.arrival_from === "string" && typeof m.arrival_to === "string" && (

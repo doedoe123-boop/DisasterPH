@@ -1,5 +1,6 @@
 "use client";
 
+import { incidentTitle } from "@/lib/incident-title";
 import { displayRegion } from "@/lib/geo/ph-regions";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -247,7 +248,7 @@ export default function PulseDetailPage() {
 
               {/* Title */}
               <h1 className="mt-3 text-2xl font-bold leading-tight text-[var(--text-primary)] sm:text-3xl">
-                {incident.title}
+                {incidentTitle(incident, locale)}
               </h1>
 
               <p className="mt-4 max-w-3xl rounded-xl border border-cyan-400/15 bg-cyan-400/8 px-4 py-3 text-sm font-medium leading-6 text-[var(--text-primary)]">

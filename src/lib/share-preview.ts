@@ -86,7 +86,7 @@ export function viewPreview(view: ViewState, payload: IncidentsPayload, locale: 
     });
   if (event) return eventPreview(event, locale, path);
 
-  const checked = copy.map.shareSources.replace("{time}", formatDateTime(payload.meta.generated_at));
+  const checked = copy.map.shareSources.replace("{time}", formatDateTime(payload.meta.generated_at, locale));
   if (!view.region) {
     return preview(SITE_TITLE, `${statusText(payload.data, payload.meta.sources, locale, at)}. ${checked}`, path);
   }
