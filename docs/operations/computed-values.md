@@ -3,7 +3,7 @@
 Everything a visitor sees is either **copied from an agency** (PHIVOLCS, PAGASA,
 NASA EONET, USGS) or **computed by DisasterPH**. This list covers the second
 kind: what we compute, from what, where in the code, and what it is based on.
-Review it whenever a rule changes. Last reviewed: 2026-12-04 (phone danger zones, hazard chip reframing).
+Review it whenever a rule changes. Last reviewed: 2026-12-04 (earthquake advice by distance and intensity, Layers panel totals).
 
 Legend for "Basis":
 - **Official**: follows a published agency rule or table (source linked).
@@ -130,20 +130,22 @@ uses these four words. They exist to sort and colour events consistently.
 | Status line tsunami part | Each PHIVOLCS tsunami warning or advisory in effect, first: its heading and areas as published | `src/lib/status-strip.ts` | Official values; wording ours |
 | Status line rain parts | Highest Heavy Rainfall Warning level with PAGASA's provinces, towns left out ("and N more"), basins grouped by PAGASA's status, and "PAGASA Weather Advisory No. N"; nothing when none in effect | `src/lib/status-strip.ts` | Official values; wording ours |
 | Rainfall hazard, advice and basin forecasts | Copied from the warning or basin page ("ASSOCIATED HAZARD", the "advised to" sentence, water-level and rainfall statements) | `pagasa-rain.ts` | Official |
+| Layers panel counts and rain-area line | Counts: events per layer in the chosen area and time range, every hazard (a hazard chip does not change them; when one is on, a line says it limits the map). Under the rain-area switch: "No rainfall warning areas right now (PAGASA, checked {time})" only when no PAGASA Heavy Rainfall Warning is in the data AND PAGASA's rainfall pages were read in the last 15 minutes; otherwise "PAGASA rainfall warnings unavailable" | `disasterph-command.tsx`; `src/lib/map-area-layers.ts` `rainAreaStatus` | Ours, from PAGASA data |
 | Base-map labels | English name, else Latin-script, else local name; place labels outside a box around the Philippines hidden | `src/lib/map-labels.ts` | Ours (display), names from OpenStreetMap via OpenFreeMap |
 
 ## Text shown as guidance
 
 | Value | How | Code | Basis |
 |---|---|---|---|
-| "What this means" line | One sentence per hazard type and severity | `src/lib/plain-alert.ts` | **Ours, paraphrased.** To be replaced in map Phase 3a by official PHIVOLCS/PAGASA wording with a source link next to each entry |
+| "What this means" line | One sentence per hazard type and severity. Earthquakes: the felt-shaking advice ("Check your home, stay away from glass") only when the epicentre is on land or under 50 km from it, PHIVOLCS expects damage, or the bulletin reports or measures Intensity V or more; otherwise "The epicentre is at sea, not near the coast", PHIVOLCS's "does not expect damage" when stated, and "Follow PHIVOLCS updates, including any tsunami information". Distance to land: nearest point of the region shapes, used for the rule only (not shown; the title has PHIVOLCS's distance from a town) | `src/lib/plain-alert.ts`; `src/lib/quake-advice.ts` `quakeSetting`, `NEAR_COAST_KM`, `FELT_ADVICE_INTENSITY` | **Ours, paraphrased.** To be replaced in map Phase 3a by official PHIVOLCS/PAGASA wording with a source link next to each entry |
 | "What to do now" tips | Tips per hazard type, filtered by severity | `src/lib/prep-guidance.ts` | **Ours, no source cited.** To be checked against NDRRMC/PHIVOLCS/PAGASA material in Phase 3a |
 | Intensity names ("Strong") | **Not shown since map Phase 3a.** They were written from memory, not copied from PHIVOLCS, so they were wrongly listed here as official. Pages and cards now show only what the bulletin says ("Intensity V" and the places). Restore only after checking the PHIVOLCS Earthquake Intensity Scale page (its site blocks automated access; needs a copy saved from a browser) | `src/lib/i18n.ts` `quake.scale` (unused) | Unverified |
 | Event card (phone sheet, desktop popover) | Shows only agency text where it says "PHIVOLCS"/"PAGASA": volcano status name, hazards and "should not be allowed" from the bulletin; earthquake reported intensity, damage and aftershock expectations from the bulletin; PAGASA's what-to-do. Rows without data are left out | `src/components/disasterph/event-card.tsx` | Official text, quoted |
 | Tsunami pointer ("DisasterPH doesn't show tsunami warnings …") | Shown when magnitude and depth fall in a PHIVOLCS local-tsunami advisory/warning band: 6.5–7.0 and depth ≤ 50 km; 7.0–7.5 and ≤ 60; 7.5–8.0 and ≤ 70; 8.0+ and ≤ 100 | `src/lib/tsunami-check.ts` | Official bands (PHIVOLCS criteria table, Tsunami Ready Philippines workshop, 11 Dec 2025). It is a pointer to PHIVOLCS, never a tsunami status |
 | Volcano "should not be allowed", hazards, monitoring | Copied from the bulletin | `phivolcs-volcano.ts` | Official |
 | Typhoon precautions | Copied from the bulletin | `pagasa.ts` | Official |
-| Damage / aftershocks expected | Copied from the earthquake bulletin | `phivolcs-eq-bulletin.ts` | Official |
+| Damage / aftershocks expected | Copied from the earthquake bulletin; on the card as one sentence ("PHIVOLCS does not expect damage or aftershocks."); a value the bulletin does not state is left out | `phivolcs-eq-bulletin.ts`; `src/lib/quake-advice.ts` `quakeExpectation` | Official |
+| Earthquake magnitude label | "M5.0" on the list, map and card; the magnitude type as PHIVOLCS writes it ("Ms 5.0") only in Full details | `event-card.tsx`, `quake-bulletin.tsx` | Official value |
 | Saved-place caveat, disclaimer | Fixed text | `src/lib/i18n.ts` | Ours (product wording) |
 
 ## Not computed anywhere (checked)

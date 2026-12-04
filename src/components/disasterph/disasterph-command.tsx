@@ -19,6 +19,7 @@ import {
 import {
   filterIncidentsByType,
   formatDateTime,
+  formatShortTime,
 } from "@/lib/incidents";
 import { SourcesLine } from "@/components/disasterph/sources-line";
 import { StatusStrip } from "@/components/disasterph/status-strip";
@@ -56,6 +57,7 @@ import { useNetworkStatus } from "@/hooks/use-network-status";
 import { useLocale } from "@/hooks/useLocale";
 import { AppHeader } from "./header";
 import { CommandMap } from "./command-map";
+import { rainAreaStatus } from "@/lib/map-area-layers";
 import { EmergencyContacts } from "./emergency-contacts";
 import { CommandCenterSkeleton } from "./page-skeletons";
 
@@ -251,11 +253,22 @@ export function DisasterPHCommand({ initial, initialView = {} }: { initial?: Inc
     ],
     [filteredIncidents, layers, tsunamiEvents],
   );
+  // Layers panel: totals per hazard in the chosen area and time range, not
+  // limited by the hazard chips (a note says when a chip limits the map).
   const layerCounts = useMemo(() => {
     const counts = Object.fromEntries(LAYER_KEYS.map((k) => [k, 0])) as Record<LayerKey, number>;
-    for (const i of filteredIncidents) counts[layerOf(i)]++;
+    for (const i of recentIncidents) counts[layerOf(i)]++;
     return counts;
-  }, [filteredIncidents]);
+  }, [recentIncidents]);
+  // Under the rain-area switch: none right now only when PAGASA was read
+  // recently; otherwise unavailable (never an implied all-clear).
+  const rainStatus = useMemo(() => rainAreaStatus(incidents, sourceStatuses ?? []), [incidents, sourceStatuses]);
+  const rainAreasLine =
+    rainStatus.kind === "none"
+      ? i18n.common.mapFilters.rainAreasNone.replace("{time}", formatShortTime(rainStatus.checkedAt, locale))
+      : rainStatus.kind === "unavailable"
+        ? i18n.common.mapFilters.rainAreasUnavailable
+        : null;
 
   // ── Count by type ──
   const countByType = useMemo(() => {
@@ -591,6 +604,12 @@ export function DisasterPHCommand({ initial, initialView = {} }: { initial?: Inc
                   hasOther={layerCounts.other > 0}
                   rainAreas={rainAreas}
                   onRainAreas={changeRainAreas}
+                  countsNote={
+                    activeFilter === "all"
+                      ? null
+                      : i18n.common.mapFilters.countsAllHazards.replace("{filter}", allFilterChips.find((c) => c.value === activeFilter)?.label ?? "")
+                  }
+                  rainAreasLine={rainAreasLine}
                 />
               }
               communityReports={[]}

@@ -23,6 +23,7 @@ import { computePlaceRisk, haversineKm } from "@/lib/risk-summary";
 import {
   MAX_LABEL_LENGTH,
   MAX_PLACES,
+  UNDO_REMOVE_MS,
   inPhilippineBounds,
   parsePlacesBackup,
   placesBackup,
@@ -100,7 +101,14 @@ export function SavedPlacesPanel({
 }) {
   const copy = t(locale).places;
   const disclaimer = t(locale).disclaimer;
-  const { places, addPlace, removePlace, restorePlaces } = useSavedPlaces();
+  const { places, addPlace, removePlace, undoRemove, restorePlaces } = useSavedPlaces();
+  // The place just removed: "Undo" is offered for UNDO_REMOVE_MS.
+  const [removed, setRemoved] = useState<{ place: SavedPlace; index: number } | null>(null);
+  useEffect(() => {
+    if (!removed) return;
+    const timer = setTimeout(() => setRemoved(null), UNDO_REMOVE_MS);
+    return () => clearTimeout(timer);
+  }, [removed]);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [adding, setAdding] = useState(false);
@@ -143,6 +151,7 @@ export function SavedPlacesPanel({
       onClose={() => {
         setAdding(false);
         setMessage(null);
+        setRemoved(null);
         onClose();
       }}
     >
@@ -219,8 +228,11 @@ export function SavedPlacesPanel({
                     </div>
                     <button
                       aria-label={copy.removeLabel.replace("{name}", place.label)}
-                      className="rounded-lg p-1.5 text-[var(--text-dim)] transition hover:bg-red-500/10 hover:text-red-300"
-                      onClick={() => removePlace(place.id)}
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--text-dim)] transition hover:bg-red-500/10 hover:text-red-300"
+                      onClick={() => {
+                        setRemoved({ place, index: places.findIndex((p) => p.id === place.id) });
+                        removePlace(place.id);
+                      }}
                       title={copy.removeLabel.replace("{name}", place.label)}
                       type="button"
                     >
@@ -299,6 +311,26 @@ export function SavedPlacesPanel({
         <p className="border-t border-overlay/8 pt-3 text-[11.5px] leading-5 text-[var(--text-dim)]">
           {disclaimer}
         </p>
+      </div>
+
+      {/* After a removal: "Undo" for a few seconds. The live region stays in
+          the page so screen readers announce the message. */}
+      <div role="status" className="sticky bottom-0 z-10 px-5 pb-4 empty:p-0">
+        {removed && (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-overlay/15 bg-[var(--bg-panel)] py-1.5 pl-4 pr-1.5 text-[13px] shadow-[var(--shadow-elevated)]">
+            <span className="min-w-0 truncate">{copy.removed.replace("{name}", removed.place.label)}</span>
+            <button
+              className="place-accent min-h-11 shrink-0 rounded-lg px-3 text-[13px] font-semibold text-cyan-300 transition hover:bg-cyan-400/10"
+              onClick={() => {
+                undoRemove(removed.place, removed.index);
+                setRemoved(null);
+              }}
+              type="button"
+            >
+              {copy.undo}
+            </button>
+          </div>
+        )}
       </div>
     </dialog>
   );

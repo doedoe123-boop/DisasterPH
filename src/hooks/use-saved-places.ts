@@ -7,6 +7,7 @@ import {
   PLACES_STORAGE_KEY,
   createPlace,
   mergePlaces,
+  reinsertPlace,
   sanitizePlaces,
 } from "@/lib/saved-places";
 
@@ -102,6 +103,13 @@ export function useSavedPlaces() {
     write(getSnapshot().filter((p) => p.id !== id));
   }, []);
 
+  /** Undo a removal (see reinsertPlace). */
+  const undoRemove = useCallback((place: SavedPlace, index: number) => {
+    const current = getSnapshot();
+    const next = reinsertPlace(current, place, index);
+    if (next !== current) write(next);
+  }, []);
+
   /** Adds restored places that are not already saved; returns how many were added. */
   const restorePlaces = useCallback((incoming: SavedPlace[]): number => {
     const current = getSnapshot();
@@ -109,5 +117,5 @@ export function useSavedPlaces() {
     return write(merged) ? merged.length - current.length : 0;
   }, []);
 
-  return { places, addPlace, removePlace, restorePlaces } as const;
+  return { places, addPlace, removePlace, undoRemove, restorePlaces } as const;
 }
