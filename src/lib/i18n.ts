@@ -196,10 +196,15 @@ export const copy = {
         hazards: "Possible hazards (PHIVOLCS):",
         notAllowed: "Should not be allowed (PHIVOLCS):",
         reportedIntensity: "Reported Intensity {n} in {places} (PHIVOLCS).",
-        expectations: "PHIVOLCS expects damage: {damage}. Aftershocks: {aftershocks}.",
-        yes: "yes",
-        no: "no",
-        notStated: "not stated",
+        // PHIVOLCS bulletin expectations, in one plain sentence (src/lib/quake-advice.ts).
+        expectNeither: "PHIVOLCS does not expect damage or aftershocks.",
+        expectBoth: "PHIVOLCS expects damage and aftershocks.",
+        expectDamageNotAftershocks: "PHIVOLCS expects damage, but not aftershocks.",
+        expectAftershocksNotDamage: "PHIVOLCS expects aftershocks, but not damage.",
+        expectDamage: "PHIVOLCS expects damage.",
+        expectNoDamage: "PHIVOLCS does not expect damage.",
+        expectAftershocks: "PHIVOLCS expects aftershocks.",
+        expectNoAftershocks: "PHIVOLCS does not expect aftershocks.",
         pagasaWhatToDo: "PAGASA advises:",
         pagasaPrecautions: "PAGASA precautions:",
         referenceOnly: "Reported by NASA EONET. Reference only: not a Philippine warning.",
@@ -270,6 +275,9 @@ export const copy = {
         layerNames: { earthquake: "Earthquakes", volcano: "Volcanoes", typhoon: "Tropical cyclones", flood: "Rain & flood (PAGASA)", other: "Other (NASA EONET)" },
         includeSmall: "Include smaller earthquakes (M3.0 to 3.4)",
         rainAreas: "Shade the provinces under a rainfall warning",
+        rainAreasNone: "No rainfall warning areas right now (PAGASA, checked {time})",
+        rainAreasUnavailable: "PAGASA rainfall warnings unavailable",
+        countsAllHazards: "Counts are for every hazard. The “{filter}” filter above limits what the map shows.",
         about: "About {layer}",
         info: { source: "Source", updates: "Updates", limits: "Limits", ours: "Computed by DisasterPH" },
         close: "Close",
@@ -532,6 +540,8 @@ export const copy = {
       noEvents: "No recent events from DisasterPH's sources near this place. This is not an all-clear.",
       showOnMap: "Show on map",
       removeLabel: "Remove {name}",
+      removed: "Removed {name}.",
+      undo: "Undo",
       add: "Add a place",
       nameLabel: "Name",
       namePlaceholder: "e.g. Lola's house",
@@ -875,10 +885,14 @@ export const copy = {
         hazards: "Mga posibleng panganib (PHIVOLCS):", // NEEDS NATIVE REVIEW
         notAllowed: "Hindi dapat payagan (PHIVOLCS):", // NEEDS NATIVE REVIEW
         reportedIntensity: "Naiulat na Intensity {n} sa {places} (PHIVOLCS).", // NEEDS NATIVE REVIEW
-        expectations: "Inaasahan ng PHIVOLCS ang pinsala: {damage}. Aftershock: {aftershocks}.", // NEEDS NATIVE REVIEW
-        yes: "oo",
-        no: "hindi",
-        notStated: "hindi nakasaad", // NEEDS NATIVE REVIEW
+        expectNeither: "Hindi inaasahan ng PHIVOLCS ang pinsala o aftershock.", // NEEDS NATIVE REVIEW
+        expectBoth: "Inaasahan ng PHIVOLCS ang pinsala at aftershock.", // NEEDS NATIVE REVIEW
+        expectDamageNotAftershocks: "Inaasahan ng PHIVOLCS ang pinsala, pero hindi ang aftershock.", // NEEDS NATIVE REVIEW
+        expectAftershocksNotDamage: "Inaasahan ng PHIVOLCS ang aftershock, pero hindi ang pinsala.", // NEEDS NATIVE REVIEW
+        expectDamage: "Inaasahan ng PHIVOLCS ang pinsala.", // NEEDS NATIVE REVIEW
+        expectNoDamage: "Hindi inaasahan ng PHIVOLCS ang pinsala.", // NEEDS NATIVE REVIEW
+        expectAftershocks: "Inaasahan ng PHIVOLCS ang aftershock.", // NEEDS NATIVE REVIEW
+        expectNoAftershocks: "Hindi inaasahan ng PHIVOLCS ang aftershock.", // NEEDS NATIVE REVIEW
         pagasaWhatToDo: "Payo ng PAGASA:", // NEEDS NATIVE REVIEW
         pagasaPrecautions: "Pag-iingat mula sa PAGASA:", // NEEDS NATIVE REVIEW
         referenceOnly: "Iniulat ng NASA EONET. Sanggunian lang: hindi babala ng Pilipinas.", // NEEDS NATIVE REVIEW
@@ -949,6 +963,9 @@ export const copy = {
         layerNames: { earthquake: "Mga lindol", volcano: "Mga bulkan", typhoon: "Mga bagyo", flood: "Ulan at baha (PAGASA)", other: "Iba pa (NASA EONET)" }, // NEEDS NATIVE REVIEW
         includeSmall: "Isama ang mas mahinang lindol (M3.0 hanggang 3.4)", // NEEDS NATIVE REVIEW
         rainAreas: "Kulayan ang mga probinsyang may babala sa ulan", // NEEDS NATIVE REVIEW
+        rainAreasNone: "Walang lugar na may babala sa ulan ngayon (PAGASA, sinuri {time})", // NEEDS NATIVE REVIEW
+        rainAreasUnavailable: "Hindi makuha ang mga babala sa ulan ng PAGASA", // NEEDS NATIVE REVIEW
+        countsAllHazards: "Bilang ito ng lahat ng panganib. Ang filter na “{filter}” sa itaas ang naglilimita sa ipinapakita ng mapa.", // NEEDS NATIVE REVIEW
         about: "Tungkol sa {layer}", // NEEDS NATIVE REVIEW
         info: { source: "Pinagmulan", updates: "Update", limits: "Limitasyon", ours: "Kinukuwenta ng DisasterPH" }, // NEEDS NATIVE REVIEW
         close: "Isara", // NEEDS NATIVE REVIEW
@@ -1217,6 +1234,8 @@ export const copy = {
       noEvents: "Walang kamakailang pangyayari mula sa mga pinagmulan ng DisasterPH malapit sa lugar na ito. Hindi ito abiso na ligtas na.",
       showOnMap: "Ipakita sa mapa",
       removeLabel: "Alisin ang {name}",
+      removed: "Inalis ang {name}.", // NEEDS NATIVE REVIEW
+      undo: "Ibalik", // NEEDS NATIVE REVIEW
       add: "Magdagdag ng lugar",
       nameLabel: "Pangalan",
       namePlaceholder: "hal. Bahay ni Lola",

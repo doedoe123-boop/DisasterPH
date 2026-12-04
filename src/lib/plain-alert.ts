@@ -1,5 +1,6 @@
 import type { Incident } from "@/types/incident";
 import type { Locale } from "@/lib/i18n";
+import { offshoreQuakeLine, quakeSetting } from "@/lib/quake-advice";
 
 function numberValue(value: unknown): number | null {
   if (typeof value === "number" && Number.isFinite(value)) return value;
@@ -30,6 +31,13 @@ export function plainAlertInterpretation(
         ? (typeof m.forecast_water === "string" ? m.forecast_water : null) ?? (typeof m.basin_status === "string" ? m.basin_status : null)
         : (typeof m.hazard === "string" ? m.hazard : null) ?? firstLine;
     if (official) return `PAGASA: ${official}`;
+  }
+  // Earthquakes far offshore that PHIVOLCS does not expect to cause damage,
+  // and with no strong shaking reported: say where it was, not "check your
+  // home" (QA #11).
+  if (incident.event_type === "earthquake") {
+    const setting = quakeSetting(incident);
+    if (setting.kind === "offshore") return offshoreQuakeLine(incident, locale);
   }
   const magnitude = numberValue(incident.metadata.magnitude);
   const depthKm = numberValue(incident.metadata.depth_km);

@@ -1,5 +1,6 @@
 "use client";
 
+import { quakeExpectation } from "@/lib/quake-advice";
 import { incidentTitle } from "@/lib/incident-title";
 import Link from "next/link";
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
@@ -163,7 +164,8 @@ function EventCardBody({
   } else if (incident.event_type === "earthquake") {
     badge = eventTimeWithAge(incident, locale, { compact: true }).split(" · ")[0];
     const mag = Number(m.magnitude);
-    bigNumber = Number.isFinite(mag) ? (typeof m.eq_magnitude_text === "string" ? m.eq_magnitude_text : `M${mag.toFixed(1)}`) : null;
+    // "M5.0", as in the list and map; the magnitude type ("Ms") is in Full details.
+    bigNumber = Number.isFinite(mag) ? `M${mag.toFixed(1)}` : null;
     heading = incident.title.replace(/^M\d+(\.\d)? · /, "");
     // PHIVOLCS's own location text, then the region (useful for offshore quakes).
     subline = [typeof m.source_place === "string" ? m.source_place : null, incident.region ? displayRegion(incident.region, locale) : null]
@@ -175,10 +177,8 @@ function EventCardBody({
     const top = intensityGroups(m.eq_reported_intensities)[0];
     // As the bulletin writes it ("Intensity V"); no scale name of our own.
     if (top) meaning.push({ items: [copy.reportedIntensity.replace("{n}", ROMAN_NUMERALS[top.level]).replace("{places}", top.places)] });
-    const yesNo = (v: unknown) => (v === true ? copy.yes : v === false ? copy.no : null);
-    const dmg = yesNo(m.eq_expecting_damage);
-    const aft = yesNo(m.eq_expecting_aftershocks);
-    if (dmg || aft) meaning.push({ items: [copy.expectations.replace("{damage}", dmg ?? copy.notStated).replace("{aftershocks}", aft ?? copy.notStated)] });
+    const expectation = quakeExpectation(m, locale);
+    if (expectation) meaning.push({ items: [expectation] });
     if (typeof m.eq_remarks === "string") meaning.push({ items: [m.eq_remarks] });
   } else if (incident.event_type === "typhoon") {
     const signal = Number(m.signal_number);

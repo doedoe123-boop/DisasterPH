@@ -15,13 +15,18 @@ export interface MapToolbarProps {
   onIncludeSmall: (value: boolean) => void;
   layers: Record<LayerKey, boolean>;
   onLayer: (key: LayerKey, on: boolean) => void;
-  /** Events per layer after the filters (for the panel). */
+  /** Events per layer in the chosen area and time range, every hazard (not
+   *  limited by the hazard chips). */
   counts: Record<LayerKey, number>;
   /** Show the "Other (NASA EONET)" row only when such events exist. */
   hasOther: boolean;
   /** Shade the provinces under PAGASA rainfall warnings. */
   rainAreas: boolean;
   onRainAreas: (value: boolean) => void;
+  /** A hazard chip limits the map: says so above the counts. */
+  countsNote?: string | null;
+  /** Under the rain-area switch: none right now, or PAGASA unavailable. */
+  rainAreasLine?: string | null;
 }
 
 /**
@@ -121,6 +126,8 @@ function LayerPanel({
   hasOther,
   rainAreas,
   onRainAreas,
+  countsNote,
+  rainAreasLine,
 }: MapToolbarProps & { id: string; onClose: () => void }) {
   const copy = t(locale).common.mapFilters;
   const [infoOpen, setInfoOpen] = useState<LayerKey | null>(null);
@@ -138,6 +145,7 @@ function LayerPanel({
           <X aria-hidden className="h-4 w-4" />
         </button>
       </div>
+      {countsNote && <p className="mb-2 px-1 text-[12px] leading-5 text-[var(--text-muted)]">{countsNote}</p>}
       <ul className="space-y-1">
         {keys.map((key) => {
           const info = layerInfo(key, locale);
@@ -187,6 +195,9 @@ function LayerPanel({
                   />
                   {copy.rainAreas}
                 </label>
+              )}
+              {key === "flood" && rainAreasLine && (
+                <p className="px-1.5 pb-1 pl-9 text-[12px] leading-5 text-[var(--text-muted)]">{rainAreasLine}</p>
               )}
               {infoOpen === key && (
                 <dl className="mt-1 space-y-1.5 px-1.5 pb-1 text-[12px] leading-5">

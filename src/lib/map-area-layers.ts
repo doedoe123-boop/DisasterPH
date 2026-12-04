@@ -2,7 +2,7 @@ import type { ExpressionSpecification, GeoJSONSource, Map as MlMap } from "mapli
 import type { Incident, SourceStatus } from "@/types/incident";
 import { RAIN_COLORS, firstLabelLayer } from "@/lib/map-event-layers";
 import type { ProvinceAreas } from "@/lib/map-province-areas";
-import { readRecently } from "@/lib/source-freshness";
+import { noRainConfirmed, readRecently } from "@/lib/source-freshness";
 
 /*
  * Warning areas on the map: the provinces a PAGASA Heavy Rainfall Warning
@@ -146,4 +146,23 @@ export function areaAt(map: MlMap, point: { x: number; y: number }): { incidentI
   const p = f?.properties;
   if (!p || typeof p.incidentId !== "string" || !isLevel(p.level)) return null;
   return { incidentId: p.incidentId, name: String(p.name ?? ""), level: p.level, stale: p.stale === true || p.stale === "true" };
+}
+
+/**
+ * What the Layers panel says under the rain-area switch (QA #7):
+ * - "areas": warning areas to shade (no extra line);
+ * - "none": PAGASA was read recently and names none (with the last good read);
+ * - "unavailable": PAGASA was not read recently, so "none" cannot be said.
+ * Uses every incident, not just the ones a filter leaves on the map.
+ */
+export type RainAreaStatus = { kind: "areas"; count: number } | { kind: "none"; checkedAt: string } | { kind: "unavailable" };
+
+export function rainAreaStatus(incidents: Incident[], sources: SourceStatus[], now: number = Date.now()): RainAreaStatus {
+  const areas = rainAreas(incidents, sources, now);
+  // A warning whose text matched no province still means "not none".
+  const anyWarning = incidents.some((i) => i.source === "PAGASA" && i.metadata.product === "rainfall_warning");
+  if (areas.length > 0 || anyWarning) return { kind: "areas", count: areas.length };
+  const checkedAt = sources.find((s) => s.source === "PAGASA_RAIN")?.last_success_at;
+  if (noRainConfirmed(sources, now) && checkedAt) return { kind: "none", checkedAt };
+  return { kind: "unavailable" };
 }

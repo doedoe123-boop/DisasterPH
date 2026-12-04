@@ -143,3 +143,14 @@ export function mergePlaces(existing: SavedPlace[], incoming: SavedPlace[]): Sav
   }
   return merged;
 }
+
+/** How long "Undo" is offered after a place is removed. */
+export const UNDO_REMOVE_MS = 5000;
+
+/** Undo a removal: put the place back where it was (not if it is already
+ *  saved again or the list is full). */
+export function reinsertPlace(current: SavedPlace[], place: SavedPlace, index: number): SavedPlace[] {
+  if (current.some((p) => p.id === place.id) || current.length >= MAX_PLACES) return current;
+  const at = Math.max(0, Math.min(index, current.length));
+  return [...current.slice(0, at), place, ...current.slice(at)];
+}
