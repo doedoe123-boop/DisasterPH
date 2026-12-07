@@ -146,7 +146,7 @@ export function refreshDueSources(): Promise<RefreshResult> {
       }
       // Advisory versions read in this run (supabase/007). After the snapshot,
       // and never able to change or block it: the recorder logs its own errors.
-      await advisoryRecorder.run(runStart, jobs.map((j) => j.source));
+      await advisoryRecorder.run(runStart, jobs.map((j) => j.source), 3000);
       return { fetched: jobs.map((j) => j.source), skipped, saved };
     } finally {
       ingesting = false;

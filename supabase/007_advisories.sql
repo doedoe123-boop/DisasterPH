@@ -3,28 +3,38 @@
 --
 -- An append-only record of each version of an official PHIVOLCS or PAGASA
 -- product as DisasterPH read it: tropical cyclone bulletins, rainfall warnings
--- and advisories, river basin status, volcano bulletins and advisories,
--- tsunami information, and earthquake bulletins (M4.0 and above, or with
--- reported intensities, or expected damage). AI briefs (F3) will cite rows
--- here, so a recorded version never changes:
+-- and advisories, river basin status and basin bulletins, volcano bulletins
+-- and advisories, tsunami information, and earthquake bulletins (M4.0 and
+-- above, or with reported intensities, or expected damage). AI briefs (F3)
+-- will cite rows here, so a recorded version never changes:
 --
--- * Content columns are fixed once written (trigger below). Only the sighting
+-- * Content columns are fixed once written (trigger). Only the sighting
 --   columns move: last_seen_at (forward only), and superseded_at /
 --   supersede_reason / ended_at (set once).
+-- * official_text holds only text the agency published; `title` is
+--   DisasterPH's label (briefs cite official_text, not title).
 -- * source_hash: SHA-256 of the agency's content only (normalised text,
 --   version marker, issue time). A new source_hash = a new version from the
 --   agency. parsed_hash: SHA-256 of DisasterPH's parsed fields. Same
 --   source_hash with a different parsed_hash = DisasterPH's parser changed:
 --   a new row flagged is_parser_change, the old row kept as it was.
--- * ended_at is set only when the agency page was read completely in that
---   run and the product is no longer on it; a failed or partial read never
---   ends anything. Earthquake bulletins and volcano advisories are never
---   ended (they leave DisasterPH's list by age, not by the agency lifting them).
--- * issued_at is the agency's own time; null when the page does not state one.
+-- * Only complete reads of a source are recorded (src/lib/advisories/recorder.ts).
+--   Each version carries the time its source was read; an older reading
+--   never supersedes a newer one.
+-- * ended_at: only for tropical cyclone bulletins and basin status, and only
+--   when a complete read no longer shows the product (PAGASA's page says no
+--   cyclone; the basin is back to Non-Flood Watch). For other products,
+--   DisasterPH's own filters (age windows, unmatched provinces) can also hide
+--   a product, so absence is not proof the agency lifted it: they are never
+--   ended, only superseded by newer versions.
+-- * issued_at is the agency's own time; null when the page does not state one
+--   (volcano bulletins state a date only: it is in official_text).
 -- * No raw HTML or PDF: the agency's words as extracted, plus the source URL.
--- * Retention: rows no longer current are deleted 2 years after last_seen_at.
---   Step F3 adds brief_sources with ON DELETE RESTRICT, and redefines the
---   purge to skip rows a brief cites.
+-- * Retention: rows no longer current are deleted 2 years after last_seen_at,
+--   and only those (delete guard). Step F3 adds brief_sources with
+--   ON DELETE RESTRICT and makes the purge skip rows a brief cites.
+-- * One bad row (e.g. text the database cannot store) is skipped and counted,
+--   never aborting the rest of the batch.
 -- * Server-only, like the other tables.
 
 begin;
@@ -32,10 +42,10 @@ begin;
 create table if not exists public.advisories (
   id uuid primary key default gen_random_uuid(),
   source text not null check (source in ('PHIVOLCS', 'PAGASA')),
-  -- The source-health entry that read it (decides what a complete read can end).
+  -- The source-health entry that read it.
   feed text not null check (feed in ('PHIVOLCS', 'PHIVOLCS_VOLCANO', 'PHIVOLCS_TSUNAMI', 'PAGASA', 'PAGASA_RAIN')),
   product text not null check (product in (
-    'tc_bulletin', 'rainfall_warning', 'rainfall_advisory', 'basin_status',
+    'tc_bulletin', 'rainfall_warning', 'rainfall_advisory', 'basin_status', 'basin_bulletin',
     'volcano_bulletin', 'volcano_advisory', 'tsunami_info', 'earthquake_bulletin'
   )),
   product_key text not null check (char_length(product_key) between 1 and 200),
@@ -44,7 +54,7 @@ create table if not exists public.advisories (
   source_url text check (source_url is null or source_url ~ '^https://([a-z0-9-]+\.)*(phivolcs|pagasa)\.dost\.gov\.ph(/|$)'),
   title text not null check (char_length(title) between 1 and 500),
   official_text text not null check (char_length(official_text) between 1 and 20000),
-  parsed jsonb not null check (jsonb_typeof(parsed) = 'object'),
+  parsed jsonb not null check (jsonb_typeof(parsed) = 'object' and pg_column_size(parsed) <= 131072),
   parser_version text not null check (char_length(parser_version) between 1 and 40),
   source_hash text not null check (source_hash ~ '^[0-9a-f]{64}$'),
   parsed_hash text not null check (parsed_hash ~ '^[0-9a-f]{64}$'),
@@ -68,7 +78,7 @@ create index if not exists advisories_current_feed_idx on public.advisories (fee
 create index if not exists advisories_last_seen_idx on public.advisories (last_seen_at);
 
 alter table public.advisories enable row level security;
-revoke all on table public.advisories from public, anon, authenticated;
+revoke all on table public.advisories from public, anon, authenticated, service_role;
 grant select, insert, update, delete on table public.advisories to service_role;
 
 -- Recorded content never changes; sighting columns only move forward or are set once.
@@ -79,6 +89,13 @@ security invoker
 set search_path = ''
 as $$
 begin
+  if tg_op = 'DELETE' then
+    -- Only the retention purge: no longer current and unseen for 2 years.
+    if (old.superseded_at is null and old.ended_at is null) or old.last_seen_at >= now() - interval '2 years' then
+      raise exception 'advisories: only versions no longer current and unseen for 2 years can be deleted';
+    end if;
+    return old;
+  end if;
   if (new.id, new.source, new.feed, new.product, new.product_key, new.version_key, new.issued_at,
       new.source_url, new.title, new.official_text, new.parsed, new.parser_version,
       new.source_hash, new.parsed_hash, new.is_parser_change, new.first_seen_at)
@@ -105,97 +122,135 @@ revoke execute on function public.advisories_guard() from public, anon, authenti
 
 drop trigger if exists advisories_guard on public.advisories;
 create trigger advisories_guard
-  before update on public.advisories
+  before update or delete on public.advisories
   for each row execute function public.advisories_guard();
 
+-- An earlier draft of this migration had a three-argument version.
+drop function if exists public.record_advisory_versions(jsonb, timestamptz, jsonb);
+
 -- Record the versions read in one run.
---   p_rows: array of versions (one per product), as built by src/lib/advisories/records.ts
---   p_seen_at: when they were read
---   p_end_feeds: feeds read completely in this run; their current products not
---     in p_rows are ended (except earthquake bulletins and volcano advisories)
+--   p_rows: array of versions (one per product key), as built by
+--     src/lib/advisories/records.ts, each with seen_at = when its source was read
+--   p_end_feeds: [{feed, seen_at}] for sources read completely in this run
+--   p_present_keys: product keys those reads still show (also products whose
+--     version could not be built); only tc_bulletin and basin_status not among
+--     them are ended
 create or replace function public.record_advisory_versions(
   p_rows jsonb,
-  p_seen_at timestamptz,
-  p_end_feeds jsonb default '[]'::jsonb
+  p_end_feeds jsonb default '[]'::jsonb,
+  p_present_keys jsonb default '[]'::jsonb
 )
-returns table (inserted integer, seen integer, stale integer, ended integer)
+returns table (inserted integer, seen integer, stale integer, skipped integer, ended integer, busy boolean)
 language plpgsql
 security invoker
 set search_path = ''
+set lock_timeout = '5s'
 as $$
 declare
   r jsonb;
+  v_seen timestamptz;
   existing uuid;
   new_id uuid;
+  parser_change boolean;
   n_inserted integer := 0;
   n_seen integer := 0;
   n_stale integer := 0;
+  n_skipped integer := 0;
   n_ended integer := 0;
 begin
-  if jsonb_typeof(p_rows) is distinct from 'array' or jsonb_typeof(p_end_feeds) is distinct from 'array' or p_seen_at is null then
-    raise exception 'record_advisory_versions: rows and feeds must be arrays, seen_at set';
+  if jsonb_typeof(p_rows) is distinct from 'array'
+     or jsonb_typeof(p_end_feeds) is distinct from 'array'
+     or jsonb_typeof(p_present_keys) is distinct from 'array' then
+    raise exception 'record_advisory_versions: rows, feeds and keys must be arrays';
   end if;
 
-  -- One recorder at a time (the refresh and the tsunami check may overlap).
-  perform pg_advisory_xact_lock(hashtext('public.record_advisory_versions'));
+  -- One recorder at a time; if another is running, this run records nothing
+  -- (the next run, a minute later, records the same versions).
+  if not pg_try_advisory_xact_lock(hashtext('public.record_advisory_versions')) then
+    return query select 0, 0, 0, 0, 0, true;
+    return;
+  end if;
 
   for r in select value from jsonb_array_elements(p_rows) loop
-    select a.id into existing
-    from public.advisories a
-    where a.product_key = r->>'product_key'
-      and a.source_hash = r->>'source_hash'
-      and a.parsed_hash = r->>'parsed_hash'
-      and a.superseded_at is null and a.ended_at is null;
+    begin
+      v_seen := (r->>'seen_at')::timestamptz;
+      if v_seen is null then
+        raise exception 'seen_at missing';
+      end if;
 
-    if found then
-      -- Same version again: only the sighting moves.
-      update public.advisories set last_seen_at = greatest(last_seen_at, p_seen_at) where id = existing;
-      n_seen := n_seen + 1;
-      continue;
-    end if;
-
-    -- A newer reading of this product is already recorded: this one is older, skip it.
-    if exists (
-      select 1 from public.advisories a
+      select a.id into existing
+      from public.advisories a
       where a.product_key = r->>'product_key'
-        and a.superseded_at is null and a.ended_at is null
-        and a.first_seen_at > p_seen_at
-    ) then
-      n_stale := n_stale + 1;
-      continue;
-    end if;
+        and a.source_hash = r->>'source_hash'
+        and a.parsed_hash = r->>'parsed_hash'
+        and a.superseded_at is null and a.ended_at is null;
 
-    insert into public.advisories (
-      source, feed, product, product_key, version_key, issued_at, source_url, title,
-      official_text, parsed, parser_version, source_hash, parsed_hash, is_parser_change,
-      first_seen_at, last_seen_at
-    ) values (
-      r->>'source', r->>'feed', r->>'product', r->>'product_key', r->>'version_key',
-      (r->>'issued_at')::timestamptz, r->>'source_url', r->>'title', r->>'official_text',
-      r->'parsed', r->>'parser_version', r->>'source_hash', r->>'parsed_hash',
-      exists (select 1 from public.advisories a where a.product_key = r->>'product_key' and a.source_hash = r->>'source_hash'),
-      p_seen_at, p_seen_at
-    )
-    returning id into new_id;
+      if found then
+        -- Same version again: only the sighting moves.
+        update public.advisories set last_seen_at = greatest(last_seen_at, v_seen) where id = existing;
+        n_seen := n_seen + 1;
+        continue;
+      end if;
 
-    update public.advisories a
-    set superseded_at = p_seen_at,
-        supersede_reason = case when a.source_hash = r->>'source_hash' then 'parser' else 'source' end
-    where a.product_key = r->>'product_key'
-      and a.id <> new_id
-      and a.superseded_at is null and a.ended_at is null;
+      -- A newer reading of this product is already recorded: this one is older, skip it.
+      if exists (
+        select 1 from public.advisories a
+        where a.product_key = r->>'product_key'
+          and a.superseded_at is null and a.ended_at is null
+          and a.first_seen_at > v_seen
+      ) then
+        n_stale := n_stale + 1;
+        continue;
+      end if;
 
-    n_inserted := n_inserted + 1;
+      -- A parser change: the current version has the same agency content, read differently.
+      parser_change := exists (
+        select 1 from public.advisories a
+        where a.product_key = r->>'product_key'
+          and a.source_hash = r->>'source_hash'
+          and a.parsed_hash <> r->>'parsed_hash'
+          and a.superseded_at is null and a.ended_at is null
+      );
+
+      insert into public.advisories (
+        source, feed, product, product_key, version_key, issued_at, source_url, title,
+        official_text, parsed, parser_version, source_hash, parsed_hash, is_parser_change,
+        first_seen_at, last_seen_at
+      ) values (
+        r->>'source', r->>'feed', r->>'product', r->>'product_key', r->>'version_key',
+        (r->>'issued_at')::timestamptz, r->>'source_url', r->>'title', r->>'official_text',
+        r->'parsed', r->>'parser_version', r->>'source_hash', r->>'parsed_hash', parser_change,
+        v_seen, v_seen
+      )
+      returning id into new_id;
+
+      update public.advisories a
+      set superseded_at = v_seen,
+          supersede_reason = case when parser_change then 'parser' else 'source' end
+      where a.product_key = r->>'product_key'
+        and a.id <> new_id
+        and a.superseded_at is null and a.ended_at is null;
+
+      n_inserted := n_inserted + 1;
+    exception when others then
+      -- Text the database cannot store, a value out of range, a broken row:
+      -- skip this version only; the rest of the batch is recorded.
+      n_skipped := n_skipped + 1;
+    end;
   end loop;
 
-  -- Lifted: no longer on a page that was read completely in this run.
+  -- Lifted: a tropical cyclone bulletin or a basin status that a complete read no longer shows.
   update public.advisories a
-  set ended_at = p_seen_at
-  where a.superseded_at is null and a.ended_at is null
-    and a.feed in (select jsonb_array_elements_text(p_end_feeds))
-    and a.product not in ('earthquake_bulletin', 'volcano_advisory')
-    and a.last_seen_at < p_seen_at
-    and not exists (select 1 from jsonb_array_elements(p_rows) x where x.value->>'product_key' = a.product_key);
+  set ended_at = f.seen_at
+  from (
+    select x.value->>'feed' as feed, (x.value->>'seen_at')::timestamptz as seen_at
+    from jsonb_array_elements(p_end_feeds) x
+  ) f
+  where a.feed = f.feed
+    and a.superseded_at is null and a.ended_at is null
+    and a.product in ('tc_bulletin', 'basin_status')
+    and a.last_seen_at < f.seen_at
+    and not exists (select 1 from jsonb_array_elements_text(p_present_keys) k where k.value = a.product_key);
   get diagnostics n_ended = row_count;
 
   -- Retention, about one call in 100: versions no longer current, unseen for 2 years.
@@ -205,12 +260,12 @@ begin
       and (a.superseded_at is not null or a.ended_at is not null);
   end if;
 
-  return query select n_inserted, n_seen, n_stale, n_ended;
+  return query select n_inserted, n_seen, n_stale, n_skipped, n_ended, false;
 end;
 $$;
 
-revoke execute on function public.record_advisory_versions(jsonb, timestamptz, jsonb) from public, anon, authenticated;
-grant execute on function public.record_advisory_versions(jsonb, timestamptz, jsonb) to service_role;
+revoke execute on function public.record_advisory_versions(jsonb, jsonb, jsonb) from public, anon, authenticated;
+grant execute on function public.record_advisory_versions(jsonb, jsonb, jsonb) to service_role;
 
 commit;
 
