@@ -112,7 +112,7 @@ older than 3 minutes.
 
 **Complete reads only.** Only sources read completely in that run are recorded, each with the time it was read.
 
-**Ending.** Only a complete read can end a tropical cyclone bulletin or a basin status that it no longer shows. Other products are only superseded.
+**Ending.** A product is ended only when a complete read of the agency page no longer shows it. The fetchers also report products they saw but did not display, so DisasterPH's own age windows never end anything (`008`). Earthquake bulletins and volcano advisories are only superseded.
 
 **Failures and limits.**
 - A version the database cannot store is skipped (`[advisories] … skipped`).

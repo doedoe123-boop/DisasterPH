@@ -1,4 +1,4 @@
-import {
+import { setSeenProductKeys,
   getTsunamiInfos,
   setTsunamiInfos,
   upsertIncidents,
@@ -254,6 +254,7 @@ async function ingestTsunami(): Promise<void> {
   try {
     const result = await tsunamiFetchers.page();
     setTsunamiInfos(result.infos);
+    setSeenProductKeys("PHIVOLCS_TSUNAMI", result.seenKeys ?? []);
     replaceSourceIncidents("PHIVOLCS", result.events, { eventType: "tsunami" });
     recordFetch({
       source: "PHIVOLCS_TSUNAMI",
@@ -371,6 +372,7 @@ async function ingestPagasaRain(): Promise<void> {
   const previous = getIncidents().filter((i) => i.source === "PAGASA" && i.event_type === "flood");
   try {
     const result = await pagasaRainFetchers.pages(previous);
+    setSeenProductKeys("PAGASA_RAIN", result.seenKeys ?? []);
     const kept = previous.filter((i) => typeof i.metadata.part === "string" && result.failedParts.includes(i.metadata.part));
     replaceSourceIncidents("PAGASA", [...result.events, ...kept], { eventType: "flood" });
     recordFetch({
@@ -409,7 +411,8 @@ export const volcanoFetchers = { phivolcs: fetchPhivolcsVolcanoes };
 async function ingestVolcanoes(): Promise<void> {
   const start = Date.now();
   try {
-    const { events, note, uncertain } = await volcanoFetchers.phivolcs();
+    const { events, note, uncertain, seenKeys } = await volcanoFetchers.phivolcs();
+    setSeenProductKeys("PHIVOLCS_VOLCANO", seenKeys ?? []);
     replaceSourceIncidents("PHIVOLCS", events, { eventType: "volcano" });
     recordFetch({
       source: "PHIVOLCS_VOLCANO",

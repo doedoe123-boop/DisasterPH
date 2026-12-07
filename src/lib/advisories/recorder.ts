@@ -1,5 +1,5 @@
 import { getSupabaseAdmin } from "@/lib/supabase";
-import { getIncidents, getSourceHealth } from "@/lib/ingest/store";
+import { getIncidents, getSeenProductKeys, getSourceHealth } from "@/lib/ingest/store";
 import { advisoryRecords, feedOf, productKeys, type AdvisoryFeed } from "@/lib/advisories/records";
 
 /**
@@ -14,8 +14,10 @@ import { advisoryRecords, feedOf, productKeys, type AdvisoryFeed } from "@/lib/a
  *   or failed read records nothing and ends nothing.
  * - Each version carries the time its feed was read (not the time of this
  *   call), so a slow run can never record older content over newer.
- * - The keys of every product a complete read still shows are sent too, so
- *   a product whose version could not be built is not mistaken for lifted.
+ * - The keys of every product a complete read still shows are sent too:
+ *   those DisasterPH displays, and those the fetchers saw but filtered out
+ *   for display (store getSeenProductKeys). Only a product the agency
+ *   stopped showing is ended.
  * - Skipped without Supabase. Throws on a database error: callers log it and
  *   carry on (recording never blocks the snapshot or the tsunami alerts).
  */
@@ -54,7 +56,9 @@ export async function recordAdvisoryVersions(
     return feed !== null && readAt.has(feed);
   });
   const rows = advisoryRecords(incidents).map((r) => ({ ...r, seen_at: readAt.get(r.feed)! }));
-  const presentKeys = [...new Set(incidents.flatMap(productKeys))];
+  // Products the pages still show: those DisasterPH displays, and those it
+  // filtered out for display (past its age windows, no province matched).
+  const presentKeys = [...new Set([...incidents.flatMap(productKeys), ...[...readAt.keys()].flatMap(getSeenProductKeys)])];
   const endFeeds = [...readAt].map(([feed, seen_at]) => ({ feed, seen_at }));
 
   const { data, error } = await getSupabaseAdmin()

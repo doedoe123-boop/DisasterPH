@@ -269,6 +269,21 @@ function titleCase(s: string): string {
  * for 24 hours after the bulletin was issued. "No tsunami threat" bulletins
  * make no event: they are shown on the earthquake's card instead.
  */
+/** One tsunami product per earthquake evaluated ("tsunami-20260607T2340"). */
+export function tsunamiExternalId(quakeTime: string): string {
+  return `tsunami-${quakeTime.replace(/[-:]/g, "").slice(0, 13)}`;
+}
+
+/**
+ * Product keys of the earthquakes PHIVOLCS lists whose tsunami information is
+ * not known to be over: all of them, except those whose latest readable
+ * bulletin says there is no threat and has no newer PDF-only bulletin.
+ */
+export function tsunamiSeenKeys(list: { time: string }[], infos: TsunamiInfo[]): string[] {
+  const over = new Set(infos.filter((i) => i.bulletin?.kind === "none" && !i.newerPdf).map((i) => i.quakeTime));
+  return list.filter((e) => !over.has(e.time)).map((e) => `PHIVOLCS:${tsunamiExternalId(e.time)}`);
+}
+
 export function tsunamiIncidents(infos: TsunamiInfo[], now = Date.now()): Incident[] {
   return infos.flatMap((info) => {
     const b = info.bulletin;
@@ -279,8 +294,7 @@ export function tsunamiIncidents(infos: TsunamiInfo[], now = Date.now()): Incide
     const points = matches.map((m) => provinceCentroid(m.province)).filter((p): p is { lat: number; lon: number } => !!p);
     if (!points.length) return [];
     const regions = [...new Set(matches.map((m) => m.region))];
-    const stamp = info.quakeTime.replace(/[-:]/g, "").slice(0, 13);
-    const ext = `tsunami-${stamp}`;
+    const ext = tsunamiExternalId(info.quakeTime);
     const names = b.areas;
     const areaText = names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ");
     return [{
@@ -371,6 +385,14 @@ export interface TsunamiFetchResult {
   note: string;
   /** A recent bulletin could not be read. */
   uncertain: boolean;
+  /**
+   * Earthquakes PHIVOLCS still lists whose tsunami information is not known
+   * to be over (product keys), for advisory records: every listed earthquake
+   * except those whose latest readable bulletin says there is no threat
+   * (with no newer PDF-only bulletin). Older ones are kept too: DisasterPH
+   * reads only the last 7 days, which says nothing about them.
+   */
+  seenKeys: string[];
 }
 
 export async function fetchPhivolcsTsunami(now = Date.now()): Promise<TsunamiFetchResult> {
@@ -413,5 +435,5 @@ export async function fetchPhivolcsTsunami(now = Date.now()): Promise<TsunamiFet
     : recent.length
       ? `${recent.length} earthquake${recent.length === 1 ? "" : "s"} evaluated in the last 7 days; no tsunami warning or advisory in effect.`
       : "No earthquake evaluated for a tsunami in the last 7 days.";
-  return { infos, events, note, uncertain };
+  return { infos, events, note, uncertain, seenKeys: tsunamiSeenKeys(list, infos) };
 }
