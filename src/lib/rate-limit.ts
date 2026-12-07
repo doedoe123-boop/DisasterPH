@@ -104,9 +104,22 @@ export async function checkRateLimit(bucket: string, ip: string, options: RateLi
 /** HMAC-SHA256 of bucket + client, or null when the database is not configured. */
 function hashKey(bucket: string, client: string): string | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !secret) return null;
-  return createHmac("sha256", secret).update(`disasterph-rate-limit:v1\n${bucket}\n${client}`).digest("hex");
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) return null;
+  return createHmac("sha256", rateLimitSecret(serviceKey)).update(`disasterph-rate-limit:v1\n${bucket}\n${client}`).digest("hex");
+}
+
+/** Minimum length for RATE_LIMIT_SECRET; a shorter value is ignored. */
+export const MIN_RATE_LIMIT_SECRET_LENGTH = 32;
+
+/**
+ * The HMAC key: RATE_LIMIT_SECRET when set (32+ characters), so it can be
+ * rotated on its own, else the service-role key. Rotating either only resets
+ * the counters (old rows no longer match and expire within a day).
+ */
+export function rateLimitSecret(serviceKey: string): string {
+  const own = process.env.RATE_LIMIT_SECRET?.trim();
+  return own && own.length >= MIN_RATE_LIMIT_SECRET_LENGTH ? own : serviceKey;
 }
 
 // At most one warning a minute per instance, with how many requests fell back.
