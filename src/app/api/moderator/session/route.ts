@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { rateLimit } from "@/lib/rate-limit";
+import { checkRateLimit, clientIp } from "@/lib/rate-limit";
 import {
   MODERATOR_COOKIE,
   clearModeratorCookie,
@@ -30,11 +30,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Cross-origin request rejected" }, { status: 403 });
   }
 
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
-    request.headers.get("x-real-ip") ??
-    "unknown";
-  const rl = rateLimit(`moderator-login:${ip}`, {
+  const rl = await checkRateLimit("moderator-login", clientIp(request), {
     maxRequests: 10,
     windowMs: 15 * 60 * 1000,
   });

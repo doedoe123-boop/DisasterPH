@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { PUBLIC_REPORT_COLUMNS } from "@/lib/community-reports";
-import { rateLimit } from "@/lib/rate-limit";
+import { checkRateLimit, clientIp } from "@/lib/rate-limit";
 import {
   validateCategory,
   validateCoordinates,
@@ -29,11 +29,7 @@ export async function GET() {
 // POST /api/reports — create a new report
 export async function POST(request: NextRequest) {
   // ── Rate limit: 5 reports per IP per 10 minutes ──
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
-    request.headers.get("x-real-ip") ??
-    "unknown";
-  const rl = rateLimit(ip, { maxRequests: 5, windowMs: 10 * 60 * 1000 });
+  const rl = await checkRateLimit("reports", clientIp(request), { maxRequests: 5, windowMs: 10 * 60 * 1000 });
   if (!rl.allowed) {
     return NextResponse.json(
       { error: "Too many reports. Please try again later." },
