@@ -6,6 +6,7 @@
     "dev": "next dev --hostname 0.0.0.0 --port 3000",
     "build": "next build",
     "test": "vitest run",
+    "test:integration": "node tests/integration/run.mjs",
     "start": "next start",
     "lint": "eslint"
   },
@@ -21,6 +22,7 @@
     "web-push": "^3.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.3.16",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^22.20.7",
     "@types/react": "^19",
