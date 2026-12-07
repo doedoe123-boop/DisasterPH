@@ -36,5 +36,21 @@ class Query {
   }
 }
 globalThis.__queries = [];
-export function getSupabaseAdmin() { return { from: (t) => new Query(t) }; }
+// supabase-js rpc(): call a SQL function with named arguments, as service_role.
+// Returns a thenable with .abortSignal() like the real builder.
+function rpc(fn, args = {}) {
+  const run = () => runRpc(fn, args);
+  return { abortSignal: () => ({ then: (res, rej) => run().then(res, rej) }), then: (res, rej) => run().then(res, rej) };
+}
+async function runRpc(fn, args) {
+  if (!/^[a-z_]+$/.test(fn) || !Object.keys(args).every((k) => /^[a-z_]+$/.test(k))) throw new Error("bad rpc name");
+  const keys = Object.keys(args);
+  const q = `select * from public.${fn}(${keys.map((k, i) => `${k} => $${i + 1}`).join(", ")})`;
+  globalThis.__queries.push(q);
+  try {
+    const rows = await globalThis.__db.transaction(async (tx) => { await tx.query("set local role service_role"); return (await tx.query(q, keys.map((k) => val(args[k])))).rows; });
+    return { data: rows, error: null };
+  } catch (e) { return { data: null, error: { message: e.message, code: e.code } }; }
+}
+export function getSupabaseAdmin() { return { from: (t) => new Query(t), rpc }; }
 export function getSupabase() { throw new Error("anon Supabase client must not be used by report routes"); }
