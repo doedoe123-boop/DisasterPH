@@ -116,7 +116,8 @@ scripts/               build scripts for the boundary data
 ## Limits
 
 - PAGASA and PHIVOLCS publish web pages, not data feeds. A change to their pages can stop a source until the parser is updated; the source then shows as unavailable.
-- No evacuation-centre data source yet, so `/shelters` shows "unavailable".
+- No evacuation-centre data source yet, so `/shelters` is not in the navigation and shows "unavailable".
+- `/archive` is hidden (returns "not found") until each figure in it cites its source document.
 - Filipino text is awaiting review by a native speaker.
 
 ## License
