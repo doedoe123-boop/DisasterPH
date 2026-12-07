@@ -1,230 +1,125 @@
 # DisasterPH
 
-**Real-time disaster monitoring and family safety tool for the Philippines.**
+**Disaster information for the Philippines, map first, from official sources.**
 
-DisasterPH pulls live hazard data from PAGASA, PHIVOLCS, and NASA EONET, plots it on an interactive map, and helps users answer four questions during a disaster:
+DisasterPH shows what PHIVOLCS and PAGASA have published (earthquakes, volcanoes, tsunami information, tropical cyclones, rainfall warnings and river basins) on one map, in English and Filipino. It helps people check the places they care about.
 
-1. Is my family's area affected?
-2. How serious is it?
-3. What should I do right now?
-4. Where can I get trusted help?
+**Principles:**
+- Official words are quoted with their source.
+- Anything DisasterPH computes is labelled, and documented in [`docs/operations/computed-values.md`](docs/operations/computed-values.md).
+- A source that could not be read recently is shown as *unavailable*, never as "nothing happening".
 
-Built with Next.js 16, React 19, MapLibre GL JS, and Tailwind CSS 4.
-
----
-
-## Features
-
-### Live Hazard Map
-
-- Interactive [MapLibre GL JS](https://maplibre.org/) map with Carto dark-matter tiles (free, no token)
-- Severity-colored markers with real-time pulse animation
-- Click-to-select, hover tooltips, fly-to-incident camera
-- Sidebar-aware bounds fitting for the Philippine archipelago
-
-### Multi-Source Ingestion
-
-- **PHIVOLCS** — Earthquakes via bulletin scraping
-- **PAGASA** — Tropical cyclones and weather advisories
-- **NASA EONET** — Volcanoes, wildfires, floods, landslides
-- In-memory store with TTL-based cache and automatic polling (60s incidents, 120s advisories)
-- Normalized into a single `Incident` model with unified severity scale
-
-### Saved Places & Family Monitoring
-
-- Save locations (home, work, family, school) with localStorage persistence
-- Per-place risk assessment using haversine proximity (100 km radius)
-- Risk levels: **Safe → Monitor → At Risk → Danger**
-- One-tap quick-add for major Philippine cities
-
-### Contextual Safety Guidance
-
-- **"What To Do" panel** — Hazard-specific preparation tips (typhoon, flood, earthquake, volcano, landslide, wildfire)
-- Tips filtered by urgency: _Do Now_, _Prepare_, _Know_ — based on incident severity
-- **Dynamic Help & Safety actions** — Emergency hotlines (NDRRMC, Red Cross), agency links (PAGASA, PHIVOLCS), share/copy incident details
-- Context-aware: high-severity incidents surface emergency contacts first
-
-### Official Advisories
-
-- Aggregated from PAGASA and PHIVOLCS
-- Severity-colored, collapsible list with source attribution
-
-### Responsive Layout
-
-- Desktop: map + expandable/collapsible sidebar with keyboard shortcuts (`F` focus mode, `Esc` exit)
-- Mobile: full-screen map with bottom sheet for incident details
-- Focus mode hides all chrome for map-only viewing
+**Stack:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, MapLibre GL JS 6 with OpenFreeMap tiles, Supabase (Postgres), Web Push. Hosted on Vercel.
 
 ---
 
-## Tech Stack
+## What it does
 
-| Layer     | Technology                                         |
-| --------- | -------------------------------------------------- |
-| Framework | Next.js 16.2.2 (App Router, Turbopack)             |
-| UI        | React 19.2.4, Tailwind CSS 4                       |
-| Map       | MapLibre GL JS 5 (Carto dark-matter basemap)       |
-| Language  | TypeScript 5                                       |
-| Data      | Server-side ingestion → in-memory store → REST API |
+- **Map.**
+  - Earthquakes (clustered), volcano alert levels with Permanent Danger Zone circles, tropical cyclone tracks, and provinces under PAGASA rainfall warnings.
+  - A legend, and a layers panel that gives each layer's source, update cadence and limits.
+  - Light and dark styles; an outline map if the tiles can't load.
+  - The camera moves only when the person asks.
+- **Event card.** Bottom sheet on phones, popover beside the marker on desktop. It shows the agency's own text: alert level, hazards, "should not be allowed", reported intensity, PHIVOLCS's damage and aftershock expectations, and PAGASA's advice. Each card links to the source.
+- **Your area and saved places.** Pick a region or use your location. Saved places stay in the browser (backup and restore as a file). For each place the card shows nearby events, inside / near the edge / outside a volcano danger zone, and wind-signal regions, without ever saying a place is safe.
+- **Alerts.**
+  - In-page alerts for your area.
+  - Closed-tab Web Push for PHIVOLCS tsunami warnings and advisories.
+  - A Telegram channel that relays the same tsunami bulletins.
+- **Works offline.** The service worker keeps the app shell, the last data and the outline map.
+- **`/pulse`.** A list of alerts and a shareable page per event (with link previews).
+- **Community reports.** API only: submit, approved-only public list, moderation behind a server-verified moderator session. There is no reporting UI at the moment.
 
----
+## Data sources
 
-## Project Structure
+| Source | What | How |
+|---|---|---|
+| PHIVOLCS | Earthquakes and their bulletins (intensities, expectations, epicentre map), volcano bulletins and advisories, tsunami information | HTML pages, scraped (`src/lib/ingest/phivolcs*.ts`) |
+| PAGASA | Tropical cyclone bulletins, rainfall warnings and advisories, river basin status | HTML pages, scraped (`pagasa.ts`, `pagasa-rain.ts`) |
+| NASA EONET | Reference events (labelled; not Philippine advisories) | Public API (`eonet.ts`) |
+| USGS | Earthquakes, only while PHIVOLCS can't be read (labelled) | Public API (`usgs.ts`) |
+
+**Freshness:**
+- A Supabase `pg_cron` job calls `/api/cron/refresh` every minute.
+- Each source is fetched when it is due: tsunami information every minute, the rest every 3 minutes.
+- The result is saved as a snapshot in Supabase (`incidents_snapshot`), so every serverless instance answers from the same data.
+- Pages poll every minute.
+- A source counts as current only if it was read successfully in the last 15 minutes.
+- Details: [`docs/operations/data-snapshot.md`](docs/operations/data-snapshot.md).
+
+## Getting started
+
+```bash
+npm ci
+npm run dev            # http://localhost:3000
+```
+
+No keys are needed for local development. Without Supabase variables the app scrapes the sources itself, keeps data in memory and uses in-memory rate limits.
+
+| Variable | Needed for |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Snapshot, community reports, push subscriptions, shared rate limits (server only) |
+| `CRON_SECRET` (32+ characters) | The every-minute cron routes (`/api/cron/refresh`, `/api/cron/tsunami`) |
+| `PUSH_DISPATCH_SECRET` (32+ characters) | `/api/push/dispatch` (sends a message of the caller's choosing; kept separate from `CRON_SECRET`) |
+| `ADMIN_TOKEN` (32+ characters) | Moderator sign-in |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `NEXT_PUBLIC_BACKGROUND_PUSH` | Closed-tab Web Push ([`docs/operations/background-push.md`](docs/operations/background-push.md)) |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHANNEL_ID` | Telegram relay of tsunami bulletins |
+| `NEXT_PUBLIC_TERRAIN_DEM_*` | Optional 3D terrain (`src/lib/terrain.ts`) |
+
+Secrets stay on the server; never put them in `NEXT_PUBLIC_*` variables.
+
+**Database:** run the SQL files in `supabase/` in order (Supabase SQL editor). They are safe to re-run. Every table is server-only: RLS on, no access for the anon or authenticated roles.
+
+## Checks
+
+```bash
+npm run lint
+npx tsc --noEmit
+npm test                  # unit tests (Vitest, tests/**/*.test.ts)
+npm run test:integration  # integration suites (tests/integration, saved fixtures, no network)
+npm run build
+```
+
+CI (`.github/workflows/ci.yml`) runs all of these on every pull request.
+
+## Project layout
 
 ```
 src/
-├── app/
-│   ├── api/
-│   │   ├── incidents/            # GET /api/incidents, /api/incidents/[id]
-│   │   ├── advisories/           # GET /api/advisories
-│   │   ├── source-status/        # GET /api/source-status
-│   │   ├── reports/              # Community reports (moderated)
-│   │   ├── moderator/            # Moderator session
-│   │   └── push/                 # Web Push subscriptions and dispatch
-│   ├── archive/                  # Disaster event archive
-│   ├── pulse/                    # Alert list and alert details
-│   ├── shelters/                 # Evacuation centers
-│   ├── globals.css
-│   ├── layout.tsx
-│   └── page.tsx                  # Place-first live map homepage
-├── components/disasterph/
-│   ├── disasterph-command.tsx    # Homepage orchestration (state lives here)
-│   ├── area-bar.tsx              # "Your area" selector and "Use my location"
-│   ├── command-map.tsx           # Map wrapper with sidebar/focus controls
-│   ├── mapbox-map.tsx            # MapLibre map, markers, popups, camera
-│   ├── header.tsx                # Top bar, navigation, 911 button
-│   ├── emergency-contacts.tsx    # Emergency hotlines
-│   ├── hazard-empty-state.tsx    # Explains empty hazard filters
-│   ├── notification-bell.tsx
-│   ├── prep-guidance.tsx         # "What To Do" safety tips
-│   ├── page-skeletons.tsx
-│   └── sw-registrar.tsx          # Service worker registration
-├── hooks/
-│   ├── use-incidents.ts          # Polling hook (60s)
-│   ├── use-selected-area.ts      # Chosen area (localStorage)
-│   ├── use-saved-places.ts       # localStorage-backed saved places
-│   ├── use-alert-center.ts
-│   ├── use-network-status.ts
-│   ├── useLocale.ts
-│   └── useTheme.ts
-├── lib/
-│   ├── ingest/                   # Source fetchers + scheduler
-│   │   ├── eonet.ts              # NASA EONET events
-│   │   ├── pagasa.ts             # PAGASA tropical cyclone bulletins
-│   │   ├── phivolcs.ts           # PHIVOLCS earthquake bulletins
-│   │   ├── store.ts              # In-memory store with TTL cache
-│   │   ├── scheduler.ts          # Auto-polling orchestrator
-│   │   ├── regions.ts            # Region metadata for incidents
-│   │   └── types.ts              # Ingestion types
-│   ├── geo/ph-regions.ts         # PSGC region lookup (incl. offshore)
-│   ├── area.ts                   # Selected-area matching
-│   ├── hotlines.ts               # Emergency and agency numbers
-│   ├── incidents.ts              # Filtering, sorting, stats, PHT times
-│   ├── i18n.ts                   # English and Filipino strings
-│   ├── map-camera.ts             # Camera rules (fit, focus, padding)
-│   ├── mapbox.ts                 # Map constants (bounds, colors, camera)
-│   ├── terrain.ts                # Opt-in 3D terrain
-│   ├── risk-summary.ts           # Proximity risk computation
-│   ├── prep-guidance.ts          # Per-hazard preparation tips
-│   └── …                         # Reports, push, moderation, rate limits
-├── types/
-│   └── incident.ts               # Core type definitions
-└── data/
-    ├── ph-regions.json           # Region boundaries (see LICENSE file)
-    └── archive-events.ts         # Archive page data
-docs/                             # Product, architecture, and planning docs
-supabase/                         # SQL migrations
-scripts/                          # Data build scripts (region boundaries)
+  app/                 pages (/, /pulse, /pulse/[id], /archive, /shelters) and API routes
+    api/incidents      incidents, one incident, source status, advisories
+    api/cron           every-minute refresh and tsunami check (CRON_SECRET)
+    api/reports        community reports and moderation
+    api/push           Web Push subscriptions and dispatch
+    api/quake-map      relay for PHIVOLCS epicentre map images
+  components/disasterph  UI: page shell, map, cards, lists, panels
+  hooks/               data polling, saved places, area, locale, theme
+  lib/
+    ingest/            source parsers, scheduler, store, snapshot
+    geo/               region and province lookup (PSGC)
+    map-*.ts           map layers, camera rules, panels
+    i18n.ts            English and Filipino text
+  data/                region, province and town data (see LICENSE file)
+supabase/              SQL migrations (001 to 006)
+tests/                 unit tests; tests/integration for the integration suites
+docs/                  operations notes, audit and plans
+scripts/               build scripts for the boundary data
 ```
 
----
+## Documentation
 
-## Data Model
+- [`docs/operations/computed-values.md`](docs/operations/computed-values.md): everything DisasterPH computes, and on what basis.
+- [`docs/operations/data-snapshot.md`](docs/operations/data-snapshot.md): ingestion, snapshot and cron.
+- [`docs/operations/background-push.md`](docs/operations/background-push.md): Web Push setup.
+- [`docs/DISASTERPH_AUDIT.md`](docs/DISASTERPH_AUDIT.md) and [`docs/DISASTERPH_IMPLEMENTATION_PLAN.md`](docs/DISASTERPH_IMPLEMENTATION_PLAN.md): the current audit and plan.
 
-All hazard events are normalized into a single `Incident` type:
+## Limits
 
-```ts
-interface Incident {
-  id: string;
-  source: "EONET" | "PAGASA" | "PHIVOLCS";
-  external_id: string;
-  event_type:
-    | "typhoon"
-    | "flood"
-    | "earthquake"
-    | "volcano"
-    | "landslide"
-    | "wildfire";
-  title: string;
-  description: string;
-  latitude: number;
-  longitude: number;
-  severity: "advisory" | "watch" | "warning" | "critical";
-  region: string;
-  started_at: string; // ISO 8601
-  updated_at: string; // ISO 8601
-  metadata: Record<string, string | number | boolean | null>;
-}
-```
-
-Saved places compute a `PlaceRiskSummary` with nearby incidents, highest severity, nearest distance, and a derived risk level.
-
----
-
-## API Routes
-
-| Endpoint              | Method | Description                                               |
-| --------------------- | ------ | --------------------------------------------------------- |
-| `/api/incidents`      | GET    | All active incidents. Optional `?type=earthquake` filter. |
-| `/api/incidents/[id]` | GET    | Single incident by ID.                                    |
-| `/api/advisories`     | GET    | Official advisories from PAGASA/PHIVOLCS.                 |
-| `/api/source-status`  | GET    | Health status of each data source.                        |
-
----
-
-## Getting Started
-
-```bash
-# Install dependencies
-npm install
-
-# Start development server
-npm run dev
-
-# Production build
-npm run build && npm start
-```
-
-The app fetches live data on startup — no API keys or external services required. PAGASA and PHIVOLCS are scraped directly; NASA EONET is a public API.
-
----
-
-## Sidebar Information Hierarchy
-
-The expanded sidebar presents information in priority order:
-
-1. **My Places** — Saved locations with at-a-glance risk status
-2. **Risk Summary** — Shown when a saved place is selected; nearby incidents and threat level
-3. **Incident Details** — Selected incident with severity, location, metadata
-4. **What To Do** — Preparation guidance matched to current hazard type and severity
-5. **Help & Safety** — Emergency hotlines, agency links, share/copy
-6. **Official Alerts** — PAGASA/PHIVOLCS advisories
-7. **Live Feed** — Collapsible list of all active incidents
-8. **System Status** — Source count, active alerts, regions tracked
-
----
-
-## Design Decisions
-
-- **MapLibre over Mapbox** — Free, no token required, same GL JS API surface
-- **Runtime dynamic import** for MapLibre to avoid Turbopack static analysis issues
-- **In-memory store** with TTL cache — no database needed for MVP; data refreshes from sources on schedule
-- **Marker transitions on inner div** — root marker `transform` is managed by MapLibre; animations live on `.marker-inner` to prevent positioning conflicts
-- **Haversine proximity** for saved place risk — simple, fast, works offline with no geocoding dependency
-- **NASA EONET as situational awareness** — not treated as operational dispatch, augments Philippine-source data
-
----
+- PAGASA and PHIVOLCS publish web pages, not data feeds. A change to their pages can stop a source until the parser is updated; the source then shows as unavailable.
+- No evacuation-centre data source yet, so `/shelters` is not in the navigation and shows "unavailable".
+- `/archive` is hidden (returns "not found") until each figure in it cites its source document.
+- Filipino text is awaiting review by a native speaker.
 
 ## License
 
-Private — not yet licensed for distribution.
+Private, not yet licensed for distribution. Boundary data: faeldon/philippines-json-maps (MIT, see `src/data/ph-regions.LICENSE.txt`).
