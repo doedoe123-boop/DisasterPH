@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html>
+<head><meta http-equiv="refresh" content="300">
+<head> <meta http-equiv="refresh" content="150">
+
+	<meta name="viewport" content="initial-scale=1.0, user-scalable=no">
+    <meta charset="utf-8">
+	<title>PHIVOLCS Tsunami Information</title>
+        
+	<!-- Global site tag (gtag.js) - Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-36LTKL5WRG"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-36LTKL5WRG', {
+    'cookie_domain': 'auto',
+    'linker': {
+      'domains': [
+        'phivolcs.dost.gov.ph',
+        'earthquake.phivolcs.dost.gov.ph',
+        'tsunami.phivolcs.dost.gov.ph'
+      ]
+    }
+  });
+</script>
+
+
+	<link rel="stylesheet" href="https://cdn.datatables.net/1.10.20/css/dataTables.bootstrap4.min.css">
+	<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
+	<link rel="stylesheet" href="https://unpkg.com/leaflet@1.6.0/dist/leaflet.css" integrity="sha512-xwE/Az9zrjBIphAcBb3F6JVqxf46+CDLwfLMHloNu6KEQCAWi6HcDUbeOfBIptF7tcCzusKFjFw2yuvEpDL9wQ==" crossorigin=""/>
+	<script src="https://unpkg.com/leaflet@1.6.0/dist/leaflet.js" integrity="sha512-gZwIG9x3wUXg2hdXF6+rVkLF/0Vi9U8D2Ntg4Ga5I5BZpVkVxlJWbSQtXPSiUTtC0TjtGOmxa1AJPuV0CPthew==" crossorigin=""></script>
+	<link rel="stylesheet" type="text/css" href="tsunami_website_files/index.css">
+</head>
+<body>
+	<div class="head">PHIVOLCS TSUNAMI INFORMATION</div>
+	<br>
+
+	<div id="mapid" class="container map"></div>
+
+	<div class="container legends">
+		<img src="tsunami_website_files/Ripple.gif" width="40" height="40" alt=""> Latest Earthquake Event &emsp; <img src="tsunami_website_files/red_circle.svg" width="15" height="15" alt=""> Earthquake Events for the year
+	</div>
+	<br>
+
+	<div class="container table">
+		<table id="table_events" class="table-bordered table-hover mydatatable"cellspacing="0" width="100%">
+	  		<thead class="thead-dark">
+	    		<tr>
+	    			<th scope="col">Date and Time(PST)</th>
+	      				<th scope="col">Latitude</th>
+	      				<th scope="col">Longitude</th>
+	      				<th scope="col">Depth</th>
+	      				<th scope="col">Magnitude</th>
+	      				<th scope="col">Location</th>
+	      				<th scope="col">Advisory</th>
+	    			</tr>
+	  		</thead>
+			<tbody>
+
+				<!--New event below-->
+
+				<tr onclick=Ev78()>
+	      			<td scope="row">23 Nov 2026 - 10:41 AM</td>
+	      			<td>13.50°S</td>
+	      			<td>172.30°E</td>
+	      			<td>615</td>
+	      			<td>6.5</td>
+	      			<td>In The Vanuatu Islands Region</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Nov/23/20261123_0241z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev77()>
+	      			<td scope="row">24 Oct 2026 - 10:31 AM</td>
+	      			<td>13.80°S</td>
+	      			<td>165.70°E</td>
+	      			<td>010</td>
+	      			<td>7.2</td>
+	      			<td>Vanuatu</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Oct/24/20261024_0231z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev76()>
+	      			<td scope="row">16 Oct 2026 - 11:36 AM</td>
+	      			<td>51.90°N</td>
+	      			<td>157.40°E</td>
+	      			<td>148</td>
+	      			<td>7.0</td>
+	      			<td>Near The East Coast Of Kamchatka  Russia</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Oct/16/20261016_0336z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev75()>
+	      			<td scope="row">10 Oct 2026 - 04:25 AM</td>
+	      			<td>7.80°N</td>
+	      			<td>81.40°W</td>
+	      			<td>010</td>
+	      			<td>6.9</td>
+	      			<td>Panama</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Oct/09/20261009_2025z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev74()>
+	      			<td scope="row">10 Oct 2026 - 01:56 AM</td>
+	      			<td>7.50°N</td>
+	      			<td>80.80°W</td>
+	      			<td>034</td>
+	      			<td>8.0</td>
+	      			<td>Panama</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Oct/09/20261009_1756z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev73()>
+	      			<td scope="row">08 Oct 2026 - 05:00 PM</td>
+	      			<td>15.50°S</td>
+	      			<td>168.20°E</td>
+	      			<td>010</td>
+	      			<td>6.6</td>
+	      			<td>Vanuatu</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Oct/08/20261008_0900z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev72()>
+	      			<td scope="row">26 Sep 2026 - 05:23 AM</td>
+	      			<td>21.20°S</td>
+	      			<td>168.50°E</td>
+	      			<td>018</td>
+	      			<td>7.0</td>
+	      			<td>Loyalty Islands</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Sep/25/20260925_2123z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev71()>
+	      			<td scope="row">10 Aug 2026 - 08:34 PM</td>
+	      			<td>5.00°N</td>
+	      			<td>76.30°W</td>
+	      			<td>120</td>
+	      			<td>7.1</td>
+	      			<td>Colombia</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Aug/10/20260810_1234z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev70()>
+	      			<td scope="row">05 Aug 2026 - 12:13 PM</td>
+	      			<td>3.10°N</td>
+	      			<td>125.65°E</td>
+	      			<td>10</td>
+	      			<td>7.0</td>
+	      			<td>258 km S 5° E of Sarangani (Davao Occidental)</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Aug/05/20260805_0413z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev69()>
+	      			<td scope="row">28 Jul 2026 - 03:28 PM</td>
+	      			<td>32.60°N</td>
+	      			<td>130.70°E</td>
+	      			<td>010</td>
+	      			<td>7.1</td>
+	      			<td>Kyushu Japan</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Jul/28/20260728_0728z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev68()>
+	      			<td scope="row">17 Jul 2026 - 10:48 PM</td>
+	      			<td>14.40°N</td>
+	      			<td>93.00°W</td>
+	      			<td>010</td>
+	      			<td>7.4</td>
+	      			<td>Near The Coast Of Chiapas Mexico</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Jul/17/20260717_1448z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+	    		</tr>
+				<tr onclick=Ev67()>
+	      			<td scope="row">14 Jul 2026 - 11:49 PM</td>
+	      			<td>5.24°N</td>
+	      			<td>124.98°E</td>
+	      			<td>33</td>
+	      			<td>6.3</td>
+	      			<td>Offshore of Davao Occidental</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Jul/14/20260714_1549z_Advisory2_2.pdf"> Tsunami Information # 2 </a><br>
+					    <a href="Tsunami_Information/2026_Tsunami_Information/Jul/14/20260714_1549z_Advisory2_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev66()>
+	      			<td scope="row">13 Jul 2026 - 10:45 PM</td>
+	      			<td>23.00°S</td>
+	      			<td>171.40°E</td>
+	      			<td>010</td>
+	      			<td>6.7</td>
+	      			<td>Southeast Of Loyalty Islands</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Jul/13/20260713_1445z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev65()>
+	      			<td scope="row">13 Jul 2026 - 04:53 PM</td>
+	      			<td>3.00°S</td>
+	      			<td>148.70°E</td>
+	      			<td>048</td>
+	      			<td>6.5</td>
+	      			<td>Near The Bismarck Sea</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Jul/13/20260713_0853z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev64()>
+	      			<td scope="row">26 Jun 2026 - 07:34 PM</td>
+	      			<td>4.62°N</td>
+	      			<td>125.24°E</td>
+	      			<td>10</td>
+	      			<td>6.6</td>
+	      			<td>090 km S 12° W of Balut Island (Municipality Of Sarangani) (Davao Occidental)</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Jun/26/20260626_1134z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev63()>
+	      			<td scope="row">19 Jun 2026 - 02:51 PM</td>
+	      			<td>52.20°N</td>
+	      			<td>160.90°E</td>
+	      			<td>010</td>
+	      			<td>6.6</td>
+	      			<td>Off The East Coast Of Kamchatka Russia</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Jun/19/20260619_0651z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev62()>
+	      			<td scope="row">08 Jun 2026 - 07:37 AM</td>
+	      			<td>5.57°N</td>
+	      			<td>124.98°E</td>
+	      			<td>033</td>
+	      			<td>7.8</td>
+	      			<td>Offshore Sarangani</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Jun/07/20260607_2337z_Advisory2_2.pdf"> Tsunami Information # 2 </a><br>
+	      				<a href="Tsunami_Information/2026_Tsunami_Information/Jun/07/20260607_2337z_Advisory3_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev61()>
+	      			<td scope="row">20 Apr 2026 - 03:52 PM</td>
+	      			<td>39.90°N</td>
+	      			<td>143.30°E</td>
+	      			<td>010</td>
+	      			<td>7.4</td>
+	      			<td>Off The East Coast Of Honshu Japan</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Apr/20/20260420_0752z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev60()>
+	      			<td scope="row">02 Apr 2026 - 06:48 AM</td>
+	      			<td>1.20°N</td>
+	      			<td>126.30°E</td>
+	      			<td>076</td>
+	      			<td>7.6</td>
+	      			<td>Molucca Sea</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Apr/01/20260401_2248z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev59()>
+	      			<td scope="row">30 Mar 2026 - 04:44 PM</td>
+	      			<td>15.40°S</td>
+	      			<td>167.40°E</td>
+	      			<td>088</td>
+	      			<td>7.2</td>
+	      			<td>Vanuatu</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Mar/30/20260330_0844z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev58()>
+	      			<td scope="row">26 Mar 2026 - 10:18 PM</td>
+	      			<td>39.50°N</td>
+	      			<td>143.30°E</td>
+	      			<td>10</td>
+	      			<td>6.5</td>
+	      			<td>OFF THE COAST OF SANRIKU, JAPAN</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Mar/26/20260326_1418z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev57()>
+	      			<td scope="row">24 Mar 2026 - 12:38 PM</td>
+	      			<td>18.90°S</td>
+	      			<td>175.00°W</td>
+	      			<td>237</td>
+	      			<td>7.6</td>
+	      			<td>Tonga</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Mar/24/20260324_0438z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev56()>
+	      			<td scope="row">05 Mar 2026 - 01:55 AM</td>
+	      			<td>52.00°N</td>
+	      			<td>176.10°E</td>
+	      			<td>042</td>
+	      			<td>6.5</td>
+	      			<td>Rat Islands  Aleutian Islands  Alaska</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Mar/04/20260304_1755z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev55()>
+	      			<td scope="row">23 Feb 2026 - 12:58 AM</td>
+	      			<td>6.90°N</td>
+	      			<td>116.20°E</td>
+	      			<td>600</td>
+	      			<td>6.8</td>
+	      			<td>Borneo</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Feb/22/20260222_1658z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev54()>
+	      			<td scope="row">10 Jan 2026 - 10:58 PM</td>
+	      			<td>3.26°N</td>
+	      			<td>127.27°E</td>
+	      			<td>10</td>
+	      			<td>6.8</td>
+	      			<td>315 km S 40° E of Balut Island (Municipality Of Sarangani) (Davao Occidental)</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Jan/10/20260110_1458z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev53()>
+	      			<td scope="row">07 Jan 2026 - 11:02 AM</td>
+	      			<td>7.13°N</td>
+	      			<td>126.95°E</td>
+	      			<td>042</td>
+	      			<td>6.7</td>
+	      			<td>Offshore Davao Oriental</td>
+	      			<td> <a href="Tsunami_Information/2026_Tsunami_Information/Jan/07/20260107_0302z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev52()>
+	      			<td scope="row">27 Dec 2025 - 11:06 PM</td>
+	      			<td>24.70°N</td>
+	      			<td>122.10°E</td>
+	      			<td>035</td>
+	      			<td>6.7</td>
+	      			<td>Taiwan Region</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/Dec/27/20251227_1506z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev51()>
+	      			<td scope="row">12 Dec 2025 - 10:44 AM</td>
+	      			<td>40.90°N</td>
+	      			<td>143.00°E</td>
+	      			<td>016</td>
+	      			<td>6.7</td>
+	      			<td>Off The East Coast Of Honshu Japan</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/Dec/12/20251212_0244z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev50()>
+	      			<td scope="row">08 Dec 2025 - 10:15 PM</td>
+	      			<td>41.00°N</td>
+	      			<td>142.30°E</td>
+	      			<td>051</td>
+	      			<td>7.6</td>
+	      			<td>Hokkaido  Japan Region</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/Dec/08/20251208_1415z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev49()>
+	      			<td scope="row">09 Nov 2025 - 04:04 PM</td>
+	      			<td>39.40°N</td>
+	      			<td>143.50°E</td>
+	      			<td>010</td>
+	      			<td>6.7</td>
+	      			<td>Off The East Coast Of Honshu  Japan</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/Nov/09/20251109_0804z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev48()>
+	      			<td scope="row">16 Oct 2025 - 01:48 PM</td>
+	      			<td>2.30°S</td>
+	      			<td>138.90°E</td>
+	      			<td>069</td>
+	      			<td>6.7</td>
+	      			<td>Papua Indonesia</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/Oct/16/20251016_0548z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev47()>
+	      			<td scope="row">11 Oct 2025 - 04:29 AM</td>
+	      			<td>60.30°S</td>
+	      			<td>61.90°W</td>
+	      			<td>010</td>
+	      			<td>7.8</td>
+	      			<td>Drake Passage</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/Oct/10/20251010_2029z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev46()>
+	      			<td scope="row">10 Oct 2025 - 07:12 PM</td>
+	      			<td>7.04°N</td>
+	      			<td>126.91°E</td>
+	      			<td>010</td>
+	      			<td>6.9</td>
+	      			<td>Offshore Davao Oriental</td>
+	      			<td>
+						<a href="Tsunami_Information/2025_Tsunami_Information/Oct/10/20251010_1112z_Advisory_2_2.pdf"> Tsunami Information # 2 </a>
+	      				<a href="Tsunami_Information/2025_Tsunami_Information/Oct/10/20251010_1112z_Advisory3_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+
+				<tr onclick=Ev45()>
+	      			<td scope="row">10 Oct 2025 - 09:43 AM</td>
+	      			<td>7.22°N</td>
+	      			<td>126.97°E</td>
+	      			<td>023</td>
+	      			<td>7.4</td>
+	      			<td>Offshore Davao Oriental</td>
+	      			<td> 
+	      				<a href="Tsunami_Information/2025_Tsunami_Information/Oct/10/20231010_0143z_Advisory_2_2.pdf"> Tsunami Information # 2 </a>
+	      				<a href="Tsunami_Information/2025_Tsunami_Information/Oct/10/20251010_0143z_Advisory3_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev44()>
+	      			<td scope="row">07 Oct 2025 - 07:05 PM</td>
+	      			<td>6.70°S</td>
+	      			<td>146.80°E</td>
+	      			<td>106</td>
+	      			<td>6.7</td>
+	      			<td>Eastern New Guinea Reg Papua New Guinea</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/Oct/07/20251007_1105z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev43()>
+	      			<td scope="row">30 Sep 2025 - 09:59 PM</td>
+	      			<td>11.13°N</td>
+	      			<td>124.18°E</td>
+	      			<td>010</td>
+	      			<td>6.7</td>
+	      			<td>Offshore Cebu</td>
+	      			<td><a href="Tsunami_Information/2025_Tsunami_Information/Sep/30/20250930_1359z_Advisory2_2.pdf"> Tsunami Information # 2 </a><br>
+	      				<a href="Tsunami_Information/2025_Tsunami_Information/Sep/30/20250930_1359z_Advisory2_1.html"> Tsunami Information # 1 </a></td>
+
+	    		</tr>
+				<tr onclick=Ev42()>
+	      			<td scope="row">19 Sep 2025 - 02:58 AM</td>
+	      			<td>53.00°N</td>
+	      			<td>160.80°E</td>
+	      			<td>010</td>
+	      			<td>7.8</td>
+	      			<td>OFF THE EAST COAST OF KAMCHATKA  RUSSIA</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/Sep/18/20250918_1858z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev41()>
+	      			<td scope="row">13 Sep 2025 - 10:38 AM</td>
+	      			<td>53.10°N</td>
+	      			<td>160.40°E</td>
+	      			<td>010</td>
+	      			<td>7.5</td>
+	      			<td>Near The East Coast Of Kamchatka  Russia</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/Sep/13/20250913_0238z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev40()>
+	      			<td scope="row">09 Sep 2025 - 05:48 AM</td>
+	      			<td>21.10°S</td>
+	      			<td>173.80°E</td>
+	      			<td>010</td>
+	      			<td>6.8</td>
+	      			<td>Vanuatu Region</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/Sep/08/20250908_2148z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev39()>
+	      			<td scope="row">22 Aug 2025 - 10:16 AM</td>
+	      			<td>60.19°S</td>
+	      			<td>61.82°W</td>
+	      			<td>011</td>
+	      			<td>7.5</td>
+	      			<td>Southern Drake Passage</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/Aug/22/20250822_0216z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev38()>
+	      			<td scope="row">03 Aug 2025 - 01:38 PM</td>
+	      			<td>50.50°N</td>
+	      			<td>157.80°E</td>
+	      			<td>041</td>
+	      			<td>7.0</td>
+	      			<td>Kuril Islands</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/Aug/03/20250803_0538z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev37()>
+	      			<td scope="row">30 Jul 2025 - 07:25 AM</td>
+	      			<td>52.20°N</td>
+	      			<td>160.00°E</td>
+	      			<td>074</td>
+	      			<td>8.7</td>
+	      			<td>Off The East Coast Of Kamchatka  Russia</td>
+	      			<td><a href="Tsunami_Information/2025_Tsunami_Information/Jul/29/20250729_2325z_Advisory2_2.pdf"> Tsunami Information # 3 </a><br>
+						<a href="Tsunami_Information/2025_Tsunami_Information/Jul/29/20250729_2325z_Advisory2_1.html"> Tsunami Information # 2 </a><br>
+	      				<a href="Tsunami_Information/2025_Tsunami_Information/Jul/29/20250729_2325z_Advisory0_1.html"> Tsunami Information # 1 </a></td> 
+	    		</tr>
+				<tr onclick=Ev35()>
+	      			<td scope="row">30 Jul 2025 - 01:54 AM</td>
+	      			<td>23.40°S</td>
+	      			<td>178.90°E</td>
+	      			<td>560</td>
+	      			<td>6.5</td>
+	      			<td>South Of The Fiji Islands</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/Jul/29/20250729_1754z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev34()>
+	      			<td scope="row">20 Jul 2025 - 02:49 PM</td>
+	      			<td>52.50°N</td>
+	      			<td>160.70°E</td>
+	      			<td>077</td>
+	      			<td>7.5</td>
+	      			<td>Off The East Coast Of Kamchatka  Russia</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/Jul/20/20250720_0649z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev33()>
+	      			<td scope="row">17 Jul 2025 - 04:38 AM</td>
+	      			<td>54.60°N</td>
+	      			<td>160.30°W</td>
+	      			<td>036</td>
+	      			<td>7.2</td>
+	      			<td>Alaska Peninsula</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/Jul/16/20250716_2038z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev32()>
+	      			<td scope="row">14 Jul 2025 - 01:50 PM</td>
+	      			<td>6.30°S</td>
+	      			<td>131.30°E</td>
+	      			<td>080</td>
+	      			<td>6.7</td>
+	      			<td>Kepulauan Tanimbar Region  Indonesia</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/Jul/14/20250714_0550z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev31()>
+	      			<td scope="row">28 Jun 2025 - 07:07 AM</td>
+	      			<td>4.91°N</td>
+	      			<td>126.16°E</td>
+	      			<td>010</td>
+	      			<td>6.9</td>
+	      			<td>Offshore Davao Occidental</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/Jun/27/20250627_2307z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev30()>
+	      			<td scope="row">07 Jun 2025 - 01:15 AM</td>
+	      			<td>26.60°S</td>
+	      			<td>71.10°W</td>
+	      			<td>096</td>
+	      			<td>6.5</td>
+	      			<td>Off The Coast Of Northern Chile</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/Jun/06/20250606_1715z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev29()>
+	      			<td scope="row">20 May 2025 - 11:06 PM</td>
+	      			<td>3.50°S</td>
+	      			<td>144.90°E</td>
+	      			<td>053</td>
+	      			<td>6.6</td>
+	      			<td>Near North Coast Of Papua New Guinea</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/May/20/20250520_1506z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev28()>
+	      			<td scope="row">05 Apr 2025 - 04:05 AM</td>
+	      			<td>6.20°S</td>
+	      			<td>151.60°E</td>
+	      			<td>033</td>
+	      			<td>7.2</td>
+	      			<td>New Britain Region  Papua New Guinea</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/Apr/04/20250404_2005z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev27()>
+	      			<td scope="row">30 Mar 2025 - 08:19 PM</td>
+	      			<td>20.60°S</td>
+	      			<td>173.40°W</td>
+	      			<td>059</td>
+	      			<td>7.3</td>
+	      			<td>Tonga</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/Mar/30/20250330_1219z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev26()>
+	      			<td scope="row">25 Mar 2025 - 09:43 AM</td>
+	      			<td>46.70°S</td>
+	      			<td>166.00°E</td>
+	      			<td>010</td>
+	      			<td>7.0</td>
+	      			<td>Off West Coast Of The South Island  N.Z.</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/Mar/25/20250325_0143z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev25()>
+	      			<td scope="row">21 Mar 2025 - 10:51 PM</td>
+	      			<td>7.20°N</td>
+	      			<td>82.30°W</td>
+	      			<td>010</td>
+	      			<td>6.5</td>
+	      			<td>South Of Panama</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/Mar/21/20250321_1451z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev24()>
+	      			<td scope="row">09 Feb 2025 - 07:23 AM</td>
+	      			<td>17.80°N</td>
+	      			<td>82.50°W</td>
+	      			<td>033</td>
+	      			<td>7.6</td>
+	      			<td>North Of Honduras</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/Feb/08/20250208_2323z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev23()>
+	      			<td scope="row">13 Jan 2025 - 08:20 PM</td>
+	      			<td>31.80°N</td>
+	      			<td>131.60°E</td>
+	      			<td>032</td>
+	      			<td>6.9</td>
+	      			<td>Kyushu  Japan</td>
+	      			<td> <a href="Tsunami_Information/2025_Tsunami_Information/Jan/13/20250113_1220z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev22()>
+	      			<td scope="row">27 Dec 2024 - 08:47 PM</td>
+	      			<td>46.80°N</td>
+	      			<td>151.70°E</td>
+	      			<td>158</td>
+	      			<td>6.7</td>
+	      			<td>Kuril Islands</td>
+	      			<td> <a href="Tsunami_Information/2024_Tsunami_Information/Dec/27/20241227_1247z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev21()>
+	      			<td scope="row">17 Dec 2024 - 09:47 AM</td>
+	      			<td>17.70°S</td>
+	      			<td>167.80°E</td>
+	      			<td>010</td>
+	      			<td>7.4</td>
+	      			<td>Vanuatu</td>
+	      			<td> <a href="Tsunami_Information/2024_Tsunami_Information/Dec/17/20241217_0147z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev20()>
+	      			<td scope="row">06 Dec 2024 - 02:44 AM</td>
+	      			<td>40.30°N</td>
+	      			<td>124.70°W</td>
+	      			<td>013</td>
+	      			<td>7.0</td>
+	      			<td>Near The Coast Of Northern California</td>
+	      			<td> <a href="Tsunami_Information/2024_Tsunami_Information/Dec/05/20241205_1844z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev19()>
+	      			<td scope="row">02 Oct 2024 - 04:06 AM</td>
+	      			<td>19.70°S</td>
+	      			<td>172.50°W</td>
+	      			<td>010</td>
+	      			<td>6.8</td>
+	      			<td>Tonga Region</td>
+	      			<td> <a href="Tsunami_Information/2024_Tsunami_Information/Oct/01/20241001_2006z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev18()>
+	      			<td scope="row">02 Sep 2024 - 04:14 AM</td>
+	      			<td>6.70°S</td>
+	      			<td>155.50°E</td>
+	      			<td>055</td>
+	      			<td>6.6</td>
+	      			<td>Solomon Islands</td>
+	      			<td> <a href="Tsunami_Information/2024_Tsunami_Information/Sep/01/20240901_2014z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev17()>
+	      			<td scope="row">26 Aug 2024 - 07:29 AM</td>
+	      			<td>20.00°S</td>
+	      			<td>174.30°W</td>
+	      			<td>131</td>
+	      			<td>6.6</td>
+	      			<td>Tonga</td>
+	      			<td> <a href="Tsunami_Information/2024_Tsunami_Information/Aug/25/20240825_2329z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev16()>
+	      			<td scope="row">18 Aug 2024 - 03:10 AM</td>
+	      			<td>52.70°N</td>
+	      			<td>160.10°E</td>
+	      			<td>044</td>
+	      			<td>7.4</td>
+	      			<td>Off The East Coast Of Kamchatka  Russia</td>
+	      			<td> <a href="Tsunami_Information/2024_Tsunami_Information/Aug/17/20240817_1910z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev15()>
+	      			<td scope="row">10 Aug 2024 - 11:28 AM</td>
+	      			<td>47.40°N</td>
+	      			<td>145.60°E</td>
+	      			<td>489</td>
+	      			<td>6.8</td>
+	      			<td>Sea Of Okhotsk</td>
+	      			<td> <a href="Tsunami_Information/2024_Tsunami_Information/Aug/10/20240810_0328z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev14()>
+	      			<td scope="row">08 Aug 2024 - 03:42 PM</td>
+	      			<td>31.80°N</td>
+	      			<td>131.70°E</td>
+	      			<td>033</td>
+	      			<td>6.9</td>
+	      			<td>Kyushu  Japan</td>
+	      			<td> <a href="Tsunami_Information/2024_Tsunami_Information/Aug/08/20240808_0742z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev13()>
+	      			<td scope="row">03 Aug 2024 - 06:23 AM</td>
+	      			<td>8.11°N</td>
+	      			<td>127.02°E</td>
+	      			<td>10</td>
+	      			<td>6.5</td>
+	      			<td>Offshore of Surigao Del Sur</td>
+	      			<td> <a href="Tsunami_Information/2024_Tsunami_Information/Aug/02/20240802_2223z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev12()>
+	      			<td scope="row">19 Jul 2024 - 09:51 AM</td>
+	      			<td>22.80°S</td>
+	      			<td>68.00°W</td>
+	      			<td>170</td>
+	      			<td>7.4</td>
+	      			<td>Northern Chile</td>
+	      			<td> <a href="Tsunami_Information/2024_Tsunami_Information/Jul/19/20240719_0151z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev11()>
+	      			<td scope="row">11 Jul 2024 - 11:09 PM</td>
+	      			<td>49.90°N</td>
+	      			<td>129.90°W</td>
+	      			<td>011</td>
+	      			<td>6.6</td>
+	      			<td>Vancouver Island  Canada Region</td>
+	      			<td> <a href="Tsunami_Information/2024_Tsunami_Information/Jul/11/20240711_1509z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev10()>
+	      			<td scope="row">11 Jul 2024 - 10:13 AM</td>
+	      			<td>6.11°N</td>
+	      			<td>123.35°E</td>
+	      			<td>651</td>
+	      			<td>6.5</td>
+	      			<td>Offshore Sultan Kudarat</td>
+	      			<td> <a href="Tsunami_Information/2024_Tsunami_Information/Jul/11/20240711_0213z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev9()>
+	      			<td scope="row">28 Jun 2024 - 01:37 PM</td>
+	      			<td>16.00°S</td>
+	      			<td>74.60°W</td>
+	      			<td>060</td>
+	      			<td>7.0</td>
+	      			<td>Near The Coast Of Central Peru</td>
+	      			<td> <a href="Tsunami_Information/2024_Tsunami_Information/Jun/28/20240628_0537z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev8()>
+	      			<td scope="row">27 May 2024 - 04:47 AM</td>
+	      			<td>19.50°S</td>
+	      			<td>174.50°W</td>
+	      			<td>157</td>
+	      			<td>6.6</td>
+	      			<td>Tonga</td>
+	      			<td> <a href="Tsunami_Information/2024_Tsunami_Information/May/26/20240526_2047z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev7()>
+	      			<td scope="row">27 Apr 2024 - 04:35 PM</td>
+	      			<td>27.90°N</td>
+	      			<td>140.00°E</td>
+	      			<td>538</td>
+	      			<td>6.9</td>
+	      			<td>Bonin Islands  Japan Region</td>
+	      			<td> <a href="Tsunami_Information/2024_Tsunami_Information/Apr/27/20240427_0835z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev6()>
+	      			<td scope="row">15 Apr 2024 - 04:57 AM</td>
+	      			<td>5.90°S</td>
+	      			<td>151.10°E</td>
+	      			<td>081</td>
+	      			<td>6.5</td>
+	      			<td>New Britain Region  Papua New Guinea</td>
+	      			<td> <a href="Tsunami_Information/2024_Tsunami_Information/Apr/14/20240414_2057z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev5()>
+	      			<td scope="row">09 Apr 2024 - 05:48 PM</td>
+	      			<td>2.70°N</td>
+	      			<td>127.10°E</td>
+	      			<td>033</td>
+	      			<td>6.6</td>
+	      			<td>Molucca Sea</td>
+	      			<td> <a href="Tsunami_Information/2024_Tsunami_Information/Apr/09/20240409_0948z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev4()>
+	      			<td scope="row">05 Apr 2024 - 07:03 PM</td>
+	      			<td>19.10°N</td>
+	      			<td>145.60°E</td>
+	      			<td>212</td>
+	      			<td>6.7</td>
+	      			<td>Mariana Islands</td>
+	      			<td> <a href="Tsunami_Information/2024_Tsunami_Information/Apr/05/20240405_1103z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev3()>
+	      			<td scope="row">03 April 2024 - 07:58 AM</td>
+	      			<td>23.8°N</td>
+	      			<td>121.7°E</td>
+	      			<td>19</td>
+	      			<td>7.5</td>
+	      			<td>Taiwan</td>
+	      			<td> <a href="Tsunami_Information/2024_Tsunami_Information/Apr/02/20240402_2358z_Advisory2_2.pdf"> Tsunami Information # 2 </a> <br>
+	      				 <a href="Tsunami_Information/2024_Tsunami_Information/Apr/02/20240402_2358z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev2()>
+	      			<td scope="row">09 Jan 2024 - 04:48 AM</td>
+	      			<td>4.87°N</td>
+	      			<td>126.36°E</td>
+	      			<td>76</td>
+	      			<td>7.1</td>
+	      			<td>Offshore Sarangani Island,Davao Occidental</td>
+	      			<td> <a href="Tsunami_Information/2024_Tsunami_Information/Jan/08/20240108_2048z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				<tr onclick=Ev1()>
+	      			<td scope="row">01 Jan 2024 - 03:10 PM</td>
+	      			<td>37.50°N</td>
+	      			<td>137.20°E</td>
+	      			<td>001</td>
+	      			<td>7.4</td>
+	      			<td>Near The West Coast of Honshu Japan</td>
+	      			<td> <a href="Tsunami_Information/2024_Tsunami_Information/Jan/01/20240101_0710z_Advisory0_1.html"> Tsunami Information # 1 </a></td>
+	    		</tr>
+				
+	    	</tbody>
+	   	</table>
+	</div>
+	<br>
+
+	<div class="container dropdown">
+		<div class="btn-group btn-group-sm" role="group">
+			<a href="../../tsunamiLatest_yearly/2023/tsunami_latest.html" class="btn btn-secondary">2023</a>
+			<a href="../../tsunamiLatest_yearly/2022/tsunami_latest.html" class="btn btn-secondary">2022</a>
+			<a href="../../tsunamiLatest_yearly/2021/tsunami_latest.html" class="btn btn-secondary">2021</a>
+ 			<a href="../../tsunamiLatest_yearly/2020/tsunami_latest.html" class="btn btn-secondary">2020</a>
+  			<a href="../../tsunamiLatest_yearly/2019/tsunami_latest.html" class="btn btn-secondary">2019</a>
+  			<a href="../../tsunamiLatest_yearly/2018/tsunami_latest.html" class="btn btn-secondary">2018</a>
+    		<button id="btnGroupDrop1" type="button" class="btn btn-secondary dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+    		earlier
+    		</button>
+    		<div class="dropdown-menu">
+    		<a class="dropdown-item" href="../../tsunamiLatest_yearly/2017/tsunami_latest.html">2017</a>
+    		<a class="dropdown-item" href="../../tsunamiLatest_yearly/2016/tsunami_latest.html">2016</a>
+  			<a class="dropdown-item" href="../../tsunamiLatest_yearly/2015/tsunami_latest.html">2015</a>
+  			<a class="dropdown-item" href="../../tsunamiLatest_yearly/2014/tsunami_latest.html">2014</a>
+  			<a class="dropdown-item" href="../../tsunamiLatest_yearly/2013/tsunami_latest.html">2013</a>
+  			<a class="dropdown-item" href="../../tsunamiLatest_yearly/2012/tsunami_latest.html">2012</a>
+  			<a class="dropdown-item" href="../../tsunamiLatest_yearly/2011/tsunami_latest.html">2011</a>
+  			<a class="dropdown-item" href="../../tsunamiLatest_yearly/2010/tsunami_latest.html">2010</a>
+  			</div>
+  		</div>
+	</div>
+
+
+	<script src="https://code.jquery.com/jquery-3.4.1.slim.min.js" integrity="sha384-J6qa4849blE2+poT4WnyKhv5vZF5SrPo0iEjwBvKU7imGFAV0wwj1yYfoRSJoZ+n" crossorigin="anonymous"></script>
+	<script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.0/dist/umd/popper.min.js" integrity="sha384-Q6E9RHvbIyZFJoft+2mJbHaEWldlvI9IOYy5n3zV9zzTtmI3UksdQRVvoxMfooAo" crossorigin="anonymous"></script>
+	<script src="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/js/bootstrap.min.js" integrity="sha384-wfSDF2E50Y2D1uUdj0O3uMBJnjuUD4Ih7YwaYd1iqfktj0Uod8GCExl3Og8ifwB6" crossorigin="anonymous"></script>
+	<script src="https://cdn.datatables.net/1.10.20/js/jquery.dataTables.min.js"></script>
+	<script src="https://cdn.datatables.net/1.10.20/js/dataTables.bootstrap4.min.js"></script>
+	<script type="text/javascript" src="tsunami_website_files/map_leaflet_tsunami.js"></script>
+	<script type="text/javascript"src="tsunami_website_files/table_tsunami.js"></script>
+
+</body>
+</html>
