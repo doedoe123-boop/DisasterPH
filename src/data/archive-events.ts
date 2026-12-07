@@ -226,66 +226,6 @@ Haiyan fundamentally changed Philippine disaster preparedness policy and led to 
     isFeatured: true,
   },
   {
-    id: "marawi-siege-2017",
-    slug: "marawi-siege-2017",
-    title: "2017 Marawi Siege & Displacement Crisis",
-    hazardType: "other",
-    severityLabel: "catastrophic",
-    peakIntensity: "Armed Conflict — 5-Month Urban Siege",
-    startDate: "2017-05-23",
-    endDate: "2017-10-23",
-    affectedRegions: ["Lanao del Sur", "Marawi City", "BARMM"],
-    deathToll: 1132,
-    displacedCount: 360000,
-    damagePhpBillion: 50.0,
-    magnitude: null,
-    summary: `The Marawi Siege began on May 23, 2017 when armed militants affiliated with ISIS occupied parts of Marawi City. The Philippine military launched Oplan Ranao to retake the city, resulting in a 5-month urban battle that left much of the city center destroyed.
-
-Over 1,100 people died (including militants, soldiers, and civilians), and 360,000 residents were displaced. The siege ended on October 23, 2017 when the last militant leaders were killed.
-
-Reconstruction, known as Task Force Bangon Marawi, continues to this day with over ₱50 billion allocated for rebuilding the city.`,
-    timelineEvents: [
-      {
-        date: "2017-05-23",
-        title: "Militants seize parts of Marawi",
-        description:
-          "Maute Group and Abu Sayyaf fighters take positions in the city center.",
-      },
-      {
-        date: "2017-05-23",
-        title: "Martial law declared in Mindanao",
-        description:
-          "President declares martial law across the entire island of Mindanao.",
-      },
-      {
-        date: "2017-06-02",
-        title: "Massive civilian evacuation",
-        description:
-          "Over 200,000 residents flee Marawi. Evacuation centers overwhelmed.",
-      },
-      {
-        date: "2017-10-23",
-        title: "Liberation of Marawi declared",
-        description:
-          "President declares Marawi liberated. Last militant leaders confirmed killed.",
-      },
-    ],
-    officialSources: [
-      {
-        name: "NDRRMC Situation Reports",
-        url: "https://ndrrmc.gov.ph/",
-      },
-    ],
-    lessonsLearned: [
-      "Urban conflict zones require specialized evacuation and humanitarian corridors.",
-      "Displacement camps must be equipped for long-term stays, not just emergency periods.",
-      "Post-conflict reconstruction must include community-led planning to rebuild trust.",
-    ],
-    latitude: 7.9986,
-    longitude: 124.2894,
-    isFeatured: false,
-  },
-  {
     id: "typhoon-ondoy-2009",
     slug: "typhoon-ondoy-2009",
     title: "Typhoon Ondoy (Ketsana) 2009",

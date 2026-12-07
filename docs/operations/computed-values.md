@@ -3,7 +3,7 @@
 Everything a visitor sees is either **copied from an agency** (PHIVOLCS, PAGASA,
 NASA EONET, USGS) or **computed by DisasterPH**. This list covers the second
 kind: what we compute, from what, where in the code, and what it is based on.
-Review it whenever a rule changes. Last reviewed: 2026-12-04 (earthquake advice by distance and intensity, Layers panel totals).
+Review it whenever a rule changes. Last reviewed: 2026-12-07 (EONET events with no matching type are left out).
 
 Legend for "Basis":
 - **Official**: follows a published agency rule or table (source linked).
@@ -22,6 +22,7 @@ uses these four words. They exist to sort and colour events consistently.
 | EONET earthquakes | Same bands | `src/lib/ingest/eonet.ts` `deriveSeverity` | Ours |
 | EONET storms | wind >= 100 kt Critical, >= 64 Warning, >= 34 Watch | `src/lib/ingest/eonet.ts` `deriveSeverity` | Ours (34/64 kt match common storm-strength cut-offs) |
 | EONET other | Watch | same | Ours |
+| EONET event types | Floods, wildfires, volcanoes, earthquakes, landslides, and severe storms (shown as tropical cyclones) only. Events in any other EONET category (dust and haze, sea and lake ice, man-made, drought, and categories added later) are left out, not shown under another label | `src/lib/ingest/eonet.ts` `eonetEventType` | Ours |
 | PHIVOLCS tsunami bulletins | Heading with "WARNING" Critical, with "ADVISORY" Warning, any other heading besides "NO TSUNAMI THREAT" Watch; "NO TSUNAMI THREAT" makes no event (shown on the earthquake's card) | `src/lib/ingest/phivolcs-tsunami.ts` `kindOf`, `tsunamiIncidents` | Ours, mapped from PHIVOLCS's heading (shown verbatim) |
 | PHIVOLCS volcanoes | Alert Level >= 4 Critical, 3 Warning, 2 Watch, 1 Info | `src/lib/ingest/phivolcs-volcano.ts` `volcanoSeverity` | Ours, mapped from the official Alert Level (which is shown alongside) |
 | PAGASA tropical cyclones | Highest wind signal >= 3 Critical, 2 Warning, 1 Watch, none Info | `src/lib/ingest/pagasa.ts` `tcSeverity` | Ours, mapped from the official Wind Signal (shown alongside) |
