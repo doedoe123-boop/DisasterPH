@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
-import { Shield, Tv, Radio, Landmark, Sun, Moon, Phone } from "lucide-react";
+import { Shield, Tv, Radio, Sun, Moon, Phone } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { useLocale } from "@/hooks/useLocale";
 import { EMERGENCY_NUMBER } from "@/lib/hotlines";
@@ -14,13 +14,9 @@ import { NotificationBell } from "@/components/disasterph/notification-bell";
 const NAV_ITEMS = [
   { labelKey: "live", shortKey: "live", href: "/", icon: Tv },
   { labelKey: "pulse", shortKey: "pulse", href: "/pulse", icon: Radio },
-  {
-    labelKey: "sanctuary",
-    shortKey: "sanctuaryShort",
-    href: "/shelters",
-    icon: Landmark,
-  },
-  // { label: "Archive", sub: "Event History", href: "/archive", icon: BookOpen },
+  // Evacuation centres (/shelters) stay out of the navigation until there is
+  // a verified data source; the page itself says the data is unavailable.
+  // The archive (/archive) is hidden until its figures cite their documents.
 ] as const;
 
 export function AppHeader() {
