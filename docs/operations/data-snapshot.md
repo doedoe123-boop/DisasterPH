@@ -101,6 +101,16 @@ Stop it with `select cron.unschedule('disasterph-refresh');`. The site keeps
 working without it: reads then refresh in the background when the data is
 older than 3 minutes.
 
+## Function region
+
+`vercel.json` sets where the Vercel functions run: `"regions": ["iad1"]` (US East, the region they already ran in). The snapshot, the cron and every page read go from the function to Supabase, so the function should run near the database:
+
+1. Find the Supabase region: Supabase → Project Settings → General.
+2. If it is Singapore (`ap-southeast-1`), change `iad1` to `sin1` in `vercel.json` and deploy. For another region, pick the nearest Vercel region.
+3. Check after deploy: the `x-vercel-id` response header shows the function region after the edge (e.g. `sin1::sin1::…`), and `/api/incidents` should answer faster.
+
+On the Hobby plan functions run in one region; this setting chooses it.
+
 ## Troubleshooting
 
 - **`saved: false` in every run:** check Vercel → Logs for
