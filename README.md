@@ -62,6 +62,7 @@ No keys are needed for local development. Without Supabase variables the app scr
 | `CRON_SECRET` (32+ characters) | The every-minute cron routes (`/api/cron/refresh`, `/api/cron/tsunami`) |
 | `PUSH_DISPATCH_SECRET` (32+ characters) | `/api/push/dispatch` (sends a message of the caller's choosing; kept separate from `CRON_SECRET`) |
 | `ADMIN_TOKEN` (32+ characters) | Moderator sign-in |
+| `RATE_LIMIT_SECRET` (32+ characters, optional) | Key for the shared rate-limit hashes; without it the service-role key is used. Changing it only resets the counters |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `NEXT_PUBLIC_BACKGROUND_PUSH` | Closed-tab Web Push ([`docs/operations/background-push.md`](docs/operations/background-push.md)) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHANNEL_ID` | Telegram relay of tsunami bulletins |
 | `NEXT_PUBLIC_TERRAIN_DEM_*` | Optional 3D terrain (`src/lib/terrain.ts`) |

@@ -124,6 +124,20 @@ const hit = (bucket, key, max, windowSeconds) =>
   ok("006 not run or database error: in-memory limits instead (same limit, per instance), one warning, no exception");
 }
 
+// 6b. HMAC key: RATE_LIMIT_SECRET when long enough, else the service-role key
+{
+  const { rateLimitSecret, MIN_RATE_LIMIT_SECRET_LENGTH } = await mod("lib/rate-limit.ts");
+  delete process.env.RATE_LIMIT_SECRET;
+  assert.equal(rateLimitSecret("service-key"), "service-key");
+  process.env.RATE_LIMIT_SECRET = "too-short";
+  assert.equal(rateLimitSecret("service-key"), "service-key", "a short value is ignored");
+  const own = "r".repeat(MIN_RATE_LIMIT_SECRET_LENGTH);
+  process.env.RATE_LIMIT_SECRET = ` ${own}\n`;
+  assert.equal(rateLimitSecret("service-key"), own, "own secret used (spaces trimmed)");
+  delete process.env.RATE_LIMIT_SECRET;
+  ok("HMAC key: RATE_LIMIT_SECRET (32+ characters) when set, otherwise the service-role key");
+}
+
 // 7. Without Supabase configured: in-memory only, no database call
 {
   delete process.env.NEXT_PUBLIC_SUPABASE_URL;
