@@ -1,0 +1,82 @@
+{
+ "events": [
+  {
+   "id": "PHIVOLCS:tsunami-20260607T2337",
+   "source": "PHIVOLCS",
+   "external_id": "tsunami-20260607T2337",
+   "event_type": "tsunami",
+   "title": "Tsunami Warning · Sarangani, Davao Occidental, Tawi-tawi and 6 more",
+   "description": "Based on the local tsunami scenario database, it is expected to experience wave heights of more than one meter above the normal tides and may be higher on enclosed bays and straits. It is forecasted that the first tsunami waves will arrive between 07:37 AM, 08 Jun 2026 to 09:37 AM, 08 Jun 2026 (PST). These waves may continue for hours. The people in the coastal areas of the following provinces are STRONGLY ADVISED TO IMMEDIATELY EVACUATE to higher grounds or move farther inland. Owners of boats in harbors, estuaries or shallow coastal water of the above-mentioned provinces should secure their boats and move away from the waterfront. Boats already at sea during this period should stay offshore in deep waters until further advised.",
+   "latitude": 6.482,
+   "longitude": 123.204,
+   "severity": "critical",
+   "region": "SOCCSKSARGEN",
+   "started_at": "2026-06-07T23:37:47.000Z",
+   "updated_at": "2026-06-07T23:47:59.000Z",
+   "metadata": {
+    "tsunami_heading": "TSUNAMI WARNING",
+    "tsunami_kind": "warning",
+    "tsunami_no": 1,
+    "evaluation": "Based on the local tsunami scenario database, it is expected to experience wave heights of more than one meter above the normal tides and may be higher on enclosed bays and straits.\nIt is forecasted that the first tsunami waves will arrive between 07:37 AM, 08 Jun 2026 to 09:37 AM, 08 Jun 2026 (PST).\nThese waves may continue for hours.",
+    "action": "The people in the coastal areas of the following provinces are STRONGLY ADVISED TO IMMEDIATELY EVACUATE to higher grounds or move farther inland.\nOwners of boats in harbors, estuaries or shallow coastal water of the above-mentioned provinces should secure their boats and move away from the waterfront. Boats already at sea during this period should stay offshore in deep waters until further advised.",
+    "tsunami_areas": "Sarangani\nDavao Occidental\nTawi-tawi\nSulu\nBasilan\nZamboanga Del Sur\nZamboanga Sibugay\nSultan Kudarat\nSouth Cotabato",
+    "arrival_from": "07:37 AM, 08 Jun 2026",
+    "arrival_to": "09:37 AM, 08 Jun 2026",
+    "quake_place": "Offshore Sarangani",
+    "magnitude": 7,
+    "depth_km": null,
+    "bulletin_url": "https://tsunami.phivolcs.dost.gov.ph/Tsunami_Information/2026_Tsunami_Information/Jun/07/20260607_2337z_Advisory3_1.html",
+    "newer_pdf_no": null,
+    "newer_pdf_url": null,
+    "warning_regions": "SOCCSKSARGEN|Davao Region|BARMM|Zamboanga Peninsula",
+    "warning_provinces": "Sarangani|Davao Occidental|Tawi-Tawi|Sulu|Basilan|Zamboanga del Sur|Zamboanga Sibugay|Sultan Kudarat|South Cotabato",
+    "location_approx": true,
+    "data_source": "PHIVOLCS"
+   }
+  },
+  {
+   "id": "PHIVOLCS:tsunami-20260714T1549",
+   "source": "PHIVOLCS",
+   "external_id": "tsunami-20260714T1549",
+   "event_type": "tsunami",
+   "title": "Advisory: Minor Sea-Level Disturbance · Sarangani, Davao Occidental, CITY OF GENERAL SANTOS",
+   "description": "Based on the local tsunami database, it is expected to experience wave heights of less than one meter above the normal tides and may be higher on enclosed bays and straits. It is forecasted that the first tsunami waves will arrive between 11:49 PM, 14 Jul 2026 to 12:09 AM, 15 Jul 2026 (PST). These waves may continue for hours. The concerned public is advised to be on alert for unusual waves. People are advised to STAY AWAY FROM THE BEACH AND NOT TO GO TO THE COAST of the following provinces until the cancellation of this advisory: Owners of boats in harbors, estuaries or shallow coastal water of the above-mentioned provinces should secure their boats and move away from the waterfront. Boats already at sea during this period should stay offshore in deep waters until further advised. No evacuation order is in effect.",
+   "latitude": 6.152,
+   "longitude": 125.148,
+   "severity": "warning",
+   "region": "SOCCSKSARGEN",
+   "started_at": "2026-07-14T15:49:28.000Z",
+   "updated_at": "2026-07-14T16:10:31.000Z",
+   "metadata": {
+    "tsunami_heading": "ADVISORY: MINOR SEA-LEVEL DISTURBANCE",
+    "tsunami_kind": "advisory",
+    "tsunami_no": 1,
+    "evaluation": "Based on the local tsunami database, it is expected to experience wave heights of less than one meter above the normal tides and may be higher on enclosed bays and straits.\nIt is forecasted that the first tsunami waves will arrive between 11:49 PM, 14 Jul 2026 to 12:09 AM, 15 Jul 2026 (PST).\nThese waves may continue for hours.",
+    "action": "The concerned public is advised to be on alert for unusual waves. People are advised to STAY AWAY FROM THE BEACH AND NOT TO GO TO THE COAST of the following provinces until the cancellation of this advisory:\nOwners of boats in harbors, estuaries or shallow coastal water of the above-mentioned provinces should secure their boats and move away from the waterfront. Boats already at sea during this period should stay offshore in deep waters until further advised.\nNo evacuation order is in effect.",
+    "tsunami_areas": "Sarangani\nDavao Occidental\nCITY OF GENERAL SANTOS",
+    "arrival_from": "11:49 PM, 14 Jul 2026",
+    "arrival_to": "12:09 AM, 15 Jul 2026",
+    "quake_place": "Offshore of Davao Occidental",
+    "magnitude": 6.5,
+    "depth_km": null,
+    "bulletin_url": "https://tsunami.phivolcs.dost.gov.ph/Tsunami_Information/2026_Tsunami_Information/Jul/14/20260714_1549z_Advisory2_1.html",
+    "newer_pdf_no": 2,
+    "newer_pdf_url": "https://tsunami.phivolcs.dost.gov.ph/Tsunami_Information/2026_Tsunami_Information/Jul/14/20260714_1549z_Advisory2_2.pdf",
+    "warning_regions": "SOCCSKSARGEN|Davao Region",
+    "warning_provinces": "Sarangani|Davao Occidental|South Cotabato",
+    "location_approx": true,
+    "data_source": "PHIVOLCS"
+   }
+  }
+ ],
+ "quakeMeta": {
+  "tsunami_heading": "NO TSUNAMI THREAT",
+  "tsunami_kind": "none",
+  "tsunami_no": 1,
+  "tsunami_issued_at": "2026-11-23T02:55:50.000Z",
+  "tsunami_evaluation": "No destructive tsunami threat exists based on available data.\nThis is for information purposes only and there is no tsunami threat to the Philippines from this earthquake.",
+  "tsunami_url": "https://tsunami.phivolcs.dost.gov.ph/Tsunami_Information/2026_Tsunami_Information/Nov/23/20261123_0241z_Advisory0_1.html",
+  "tsunami_newer_pdf_no": null,
+  "tsunami_newer_pdf_url": null
+ }
+}

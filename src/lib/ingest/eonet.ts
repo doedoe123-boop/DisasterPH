@@ -23,6 +23,16 @@ const CATEGORY_MAP: Record<string, IncidentEventType> = {
   wildfires: "wildfire",
 };
 
+/**
+ * Our event type for an EONET category, or null when none fits (dust and haze,
+ * sea and lake ice, man-made, drought, temperature extremes, water colour,
+ * snow, or a category EONET adds later). Those events are left out rather
+ * than shown under a wrong label.
+ */
+export function eonetEventType(categoryId: string): IncidentEventType | null {
+  return Object.hasOwn(CATEGORY_MAP, categoryId) ? CATEGORY_MAP[categoryId] : null;
+}
+
 function isInPhilippines(lon: number, lat: number): boolean {
   return (
     lat >= PH_BOUNDS.minLat &&
@@ -64,7 +74,8 @@ export async function fetchEonetEvents(): Promise<Incident[]> {
       | Array<Record<string, string>>
       | undefined;
     const categoryId = categories?.[0]?.id ?? "unknown";
-    const eventType: IncidentEventType = CATEGORY_MAP[categoryId] ?? "flood";
+    const eventType = eonetEventType(categoryId);
+    if (!eventType) continue;
     const severity = deriveSeverity(categoryId, latest);
 
     const firstGeo = geometry[0];
