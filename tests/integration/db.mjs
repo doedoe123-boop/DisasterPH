@@ -13,6 +13,11 @@ export async function freshDb({ migrations }) {
     grant usage on schema public to anon, authenticated, service_role;
     alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
     alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+    -- Supabase Auth's users table (only what migrations reference).
+    create schema if not exists auth;
+    create table if not exists auth.users (id uuid primary key, email text);
+    grant usage on schema auth to service_role;
+    grant select on auth.users to service_role;
   `);
   for (const m of migrations) await db.exec(sql(m));
   return db;

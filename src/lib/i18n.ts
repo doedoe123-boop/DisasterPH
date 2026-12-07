@@ -740,6 +740,32 @@ export const copy = {
       soon: "Prepare",
       general: "Know",
     },
+    staff: {
+      title: "DisasterPH staff",
+      signInTitle: "Staff sign-in",
+      signInIntro: "For the DisasterPH team. Enter your email and we'll send you a sign-in link. There is no public sign-up.",
+      emailLabel: "Email address",
+      sendLink: "Send sign-in link",
+      sending: "Sending…",
+      linkSent: "If this address belongs to DisasterPH staff, a sign-in link is on its way. Open it on this device.",
+      checking: "Checking your sign-in…",
+      mfaTitle: "Authenticator app",
+      mfaEnrollIntro: "Admins also sign in with an authenticator app. Scan this code with your app (or enter the key), then type the 6-digit code it shows.",
+      mfaKey: "Key",
+      mfaChallengeIntro: "Type the 6-digit code from your authenticator app.",
+      mfaCodeLabel: "6-digit code",
+      verify: "Verify",
+      notStaff: "This account does not have staff access.",
+      failed: "Sign-in did not work. Please request a new link.",
+      notConfigured: "Staff sign-in is not set up on this site.",
+      signedInAs: "Signed in as {name}",
+      roles: { reviewer: "Reviewer", moderator: "Moderator", admin: "Admin" },
+      signOut: "Sign out",
+      comingTitle: "Coming next",
+      comingBriefs: "Review AI draft briefs (reviewers and up)",
+      comingReports: "Moderate community reports (moderators and up)",
+      comingStaff: "Invite staff and change roles (admins)",
+    },
   },
   fil: {
     nav: {
@@ -1433,6 +1459,32 @@ export const copy = {
       now: "Gawin Ngayon",
       soon: "Maghanda",
       general: "Tandaan",
+    },
+    staff: {
+      title: "Kawani ng DisasterPH", // NEEDS NATIVE REVIEW
+      signInTitle: "Pag-sign in ng kawani", // NEEDS NATIVE REVIEW
+      signInIntro: "Para sa team ng DisasterPH. Ilagay ang iyong email at magpapadala kami ng link para mag-sign in. Walang pampublikong pag-sign up.", // NEEDS NATIVE REVIEW
+      emailLabel: "Email address", // NEEDS NATIVE REVIEW
+      sendLink: "Ipadala ang link", // NEEDS NATIVE REVIEW
+      sending: "Ipinapadala…", // NEEDS NATIVE REVIEW
+      linkSent: "Kung kawani ng DisasterPH ang may-ari ng address na ito, padating na ang link para mag-sign in. Buksan ito sa device na ito.", // NEEDS NATIVE REVIEW
+      checking: "Sinusuri ang iyong pag-sign in…", // NEEDS NATIVE REVIEW
+      mfaTitle: "Authenticator app", // NEEDS NATIVE REVIEW
+      mfaEnrollIntro: "Gumagamit din ng authenticator app ang mga admin sa pag-sign in. I-scan ang code na ito sa iyong app (o ilagay ang key), saka i-type ang 6-digit na code na ipinapakita nito.", // NEEDS NATIVE REVIEW
+      mfaKey: "Key", // NEEDS NATIVE REVIEW
+      mfaChallengeIntro: "I-type ang 6-digit na code mula sa iyong authenticator app.", // NEEDS NATIVE REVIEW
+      mfaCodeLabel: "6-digit na code", // NEEDS NATIVE REVIEW
+      verify: "I-verify", // NEEDS NATIVE REVIEW
+      notStaff: "Walang staff access ang account na ito.", // NEEDS NATIVE REVIEW
+      failed: "Hindi gumana ang pag-sign in. Humingi ng bagong link.", // NEEDS NATIVE REVIEW
+      notConfigured: "Hindi pa naka-set up ang pag-sign in ng kawani sa site na ito.", // NEEDS NATIVE REVIEW
+      signedInAs: "Naka-sign in bilang {name}", // NEEDS NATIVE REVIEW
+      roles: { reviewer: "Reviewer", moderator: "Moderator", admin: "Admin" }, // NEEDS NATIVE REVIEW
+      signOut: "Mag-sign out", // NEEDS NATIVE REVIEW
+      comingTitle: "Susunod", // NEEDS NATIVE REVIEW
+      comingBriefs: "Suriin ang mga AI draft brief (reviewer pataas)", // NEEDS NATIVE REVIEW
+      comingReports: "I-moderate ang mga ulat ng komunidad (moderator pataas)", // NEEDS NATIVE REVIEW
+      comingStaff: "Mag-imbita ng kawani at magpalit ng role (admin)", // NEEDS NATIVE REVIEW
     },
   },
 } as const;

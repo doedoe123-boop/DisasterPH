@@ -55,5 +55,13 @@ async function runRpc(fn, args) {
     return { data: rows, error: null };
   } catch (e) { return { data: null, error: { message: e.message, code: e.code } }; }
 }
-export function getSupabaseAdmin() { return { from: (t) => new Query(t), rpc }; }
+// supabase-js auth.getClaims(jwt): claims the test registered for a token, else an error.
+globalThis.__claims ??= {};
+const auth = {
+  async getClaims(jwt) {
+    const claims = globalThis.__claims[jwt];
+    return claims ? { data: { claims }, error: null } : { data: null, error: { message: "invalid JWT" } };
+  },
+};
+export function getSupabaseAdmin() { return { from: (t) => new Query(t), rpc, auth }; }
 export function getSupabase() { throw new Error("anon Supabase client must not be used by report routes"); }

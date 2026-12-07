@@ -4,6 +4,7 @@ import { COMMON_SECURITY_HEADERS, contentSecurityPolicy } from "./src/lib/securi
 const csp = contentSecurityPolicy({
   dev: process.env.NODE_ENV === "development",
   terrainTiles: process.env.NEXT_PUBLIC_TERRAIN_DEM_TILES,
+  supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
 });
 
 // maplibre-gl v6 ships ESM and loads its worker via setWorkerUrl
