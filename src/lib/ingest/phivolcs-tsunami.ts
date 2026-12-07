@@ -300,6 +300,8 @@ export function tsunamiIncidents(infos: TsunamiInfo[], now = Date.now()): Incide
         tsunami_heading: b.heading,
         tsunami_kind: b.kind,
         tsunami_no: b.number,
+        // PHIVOLCS's own issue time (null when the bulletin does not state one).
+        tsunami_issued_at: b.issuedAt ?? null,
         evaluation: b.evaluation.join("\n"),
         action: b.action.join("\n"),
         tsunami_areas: names.join("\n"),

@@ -101,6 +101,28 @@ Stop it with `select cron.unschedule('disasterph-refresh');`. The site keeps
 working without it: reads then refresh in the background when the data is
 older than 3 minutes.
 
+## Advisory records
+
+**What gets recorded.** After each refresh, and after each every-minute tsunami check, the versions of official PAGASA and PHIVOLCS products read in that run are written to `advisories` (`supabase/007_advisories.sql`, `src/lib/advisories/`).
+
+**Append-only.**
+- A new agency version is a new row and supersedes the previous one.
+- An unchanged version only moves `last_seen_at`.
+- Recorded rows never change.
+
+**Complete reads only.** Only sources read completely in that run are recorded, each with the time it was read.
+
+**Ending.** Only a complete read can end a tropical cyclone bulletin or a basin status that it no longer shows. Other products are only superseded.
+
+**Failures and limits.**
+- A version the database cannot store is skipped (`[advisories] … skipped`).
+- A failed write is logged (`[advisories] not recorded`) and never stops the snapshot or the tsunami alerts.
+- If another recording is still running, the run records nothing and the next one catches up.
+
+**Retention.** Rows no longer current are deleted 2 years after they were last seen; no other deletes are allowed.
+
+Which bulletins are kept, and how versions are told apart, is in `computed-values.md`.
+
 ## Function region
 
 `vercel.json` sets where the Vercel functions run: `"regions": ["iad1"]` (US East, the region they already ran in). The snapshot, the cron and every page read go from the function to Supabase, so the function should run near the database:

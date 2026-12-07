@@ -274,6 +274,8 @@ export function volcanoIncidents(
         alert_level: level,
         alert_status: status || null,
         level_mismatch: b ? b.bulletin.level !== s.level : false,
+        // The level the daily bulletin itself states (advisory records use it).
+        bulletin_level: b?.bulletin.level ?? null,
         bulletin_date: b?.bulletin.date ?? null,
         bulletin_url: b?.url ?? null,
         bulletin_stale: stale,
@@ -285,6 +287,8 @@ export function volcanoIncidents(
         so2_flux: matches ? (b.bulletin.parameters["Sulfur Dioxide Flux"] ?? null) : null,
         plume: matches ? (b.bulletin.parameters["Plume"] ?? null) : null,
         ground_deformation: matches ? (b.bulletin.parameters["Ground Deformation"] ?? null) : null,
+        // Every PARAMETERS row of the bulletin, in page order (advisory records).
+        parameters_text: matches ? Object.entries(b.bulletin.parameters).map(([k, v]) => `${k}: ${v}`).join("\n") || null : null,
         advisory_title: advisory?.advisory.title ?? null,
         advisory_issued_at: advisory?.advisory.issuedAt ?? null,
         advisory_text: advisory ? advisory.advisory.paragraphs.join("\n") : null,

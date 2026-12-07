@@ -23,6 +23,7 @@ import { TC_BULLETIN_STALE_MS, fetchPagasaEvents, type SourceFetchResult } from 
 import { fetchPagasaRainFlood } from "./pagasa-rain";
 import { fetchPhivolcsTsunami, tsunamiIncidents } from "./phivolcs-tsunami";
 import { snapshotStore } from "./snapshot";
+import { advisoryRecorder } from "@/lib/advisories/recorder";
 
 const PROD = process.env.NODE_ENV === "production";
 /** Every source except tsunami information: 3 min in prod, 30 s in dev. */
@@ -125,6 +126,7 @@ export function refreshDueSources(): Promise<RefreshResult> {
     if (jobs.length === 0) return { fetched: [], skipped, saved: null };
     // Until saved, no snapshot is loaded over what this run fetched.
     ingesting = true;
+    const runStart = Date.now();
     try {
       await Promise.allSettled(jobs.map((j) => j.run()));
       const at = Date.now();
@@ -142,6 +144,9 @@ export function refreshDueSources(): Promise<RefreshResult> {
         console.warn("[snapshot] not saved: the saved snapshot could not be read first");
         saved = false;
       }
+      // Advisory versions read in this run (supabase/007). After the snapshot,
+      // and never able to change or block it: the recorder logs its own errors.
+      await advisoryRecorder.run(runStart, jobs.map((j) => j.source), 3000);
       return { fetched: jobs.map((j) => j.source), skipped, saved };
     } finally {
       ingesting = false;

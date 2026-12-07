@@ -49,6 +49,9 @@ async function runRpc(fn, args) {
   globalThis.__queries.push(q);
   try {
     const rows = await globalThis.__db.transaction(async (tx) => { await tx.query("set local role service_role"); return (await tx.query(q, keys.map((k) => val(args[k])))).rows; });
+    // Like supabase-js: a function returning one scalar gives that value, a table function gives rows.
+    const only = rows.length === 1 ? Object.keys(rows[0]) : [];
+    if (only.length === 1 && only[0] === fn) return { data: rows[0][fn], error: null };
     return { data: rows, error: null };
   } catch (e) { return { data: null, error: { message: e.message, code: e.code } }; }
 }

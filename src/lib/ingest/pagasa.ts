@@ -297,6 +297,8 @@ export function tcIncidents(bulletins: TcBulletin[], now = Date.now()): Incident
         wind_speed_kph: b.maxWindKph,
         gust_kph: b.gustKph,
         movement: b.movement,
+        // PAGASA's strength sentence, as published (winds, gusts, pressure).
+        strength: b.strength,
         center_text: b.centerText,
         forecast: b.forecast.length ? b.forecast.join("\n") : null,
         // Plain JSON (strings and numbers only) for the detail page.
