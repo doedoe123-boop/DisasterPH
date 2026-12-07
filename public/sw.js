@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 
-// v4: the map's offline outline (/map/ph-outline.json).
-const SHELL_CACHE = "disasterph-shell-v4";
+// v5: /shelters no longer precached (not in the navigation).
+const SHELL_CACHE = "disasterph-shell-v5";
 const ASSET_CACHE = "disasterph-assets-v2";
 // v3: drop any API entries cached before private endpoints were excluded.
 const API_CACHE = "disasterph-api-v3";
@@ -25,7 +25,6 @@ const OFFLINE_URL = "/offline.html";
 const SHELL_URLS = [
   "/",
   "/pulse",
-  "/shelters",
   "/manifest.json",
   "/icon.svg",
   OFFLINE_URL,
