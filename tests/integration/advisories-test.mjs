@@ -19,7 +19,7 @@ const mod = (p) => import(new URL(ROOT_URL + "/src/" + p).href);
 const log = [];
 const ok = (m) => log.push("PASS " + m);
 
-globalThis.__db = await freshDb({ migrations: ["005_incidents_snapshot.sql", "007_advisories.sql"] });
+globalThis.__db = await freshDb({ migrations: ["005_incidents_snapshot.sql", "007_advisories.sql", "008_advisories_end_when_lifted.sql"] });
 const db = globalThis.__db;
 const R = await mod("lib/advisories/records.ts");
 const { rainIncidents } = await mod("lib/ingest/pagasa-rain.ts");
@@ -121,17 +121,21 @@ const V2 = "Serious FLOODING is expected in low lying areas.";
   ok("one bad row is skipped and counted; the other versions in the batch are still recorded");
 }
 
-// 8. Ending: only tropical cyclone bulletins and basin status, only on a complete read
+// 8. Ending: only on a complete read, only when the page no longer shows the product (008)
 {
   const tc = at(R.advisoryRecords([tcIncident(5)]), t(12));
   assert.equal(counts(await record(tc)).inserted, 1);
-  assert.equal(counts(await record([], [{ feed: "PAGASA", seen_at: t(13) }], ["PAGASA:tc-ada"])).ended, 0, "still listed: not ended");
+  const quake = at(R.advisoryRecords([{ id: "PHIVOLCS:q1", source: "PHIVOLCS", event_type: "earthquake", title: "M5.0", latitude: 12, longitude: 122, severity: "warning", region: "", started_at: t(0), updated_at: t(0), metadata: { magnitude: 5, eq_bulletin_loaded: true, bulletin_url: "https://earthquake.phivolcs.dost.gov.ph/x/2026_1203_060000_B1.html" } }]), t(12));
+  assert.equal(counts(await record(quake)).inserted, 1);
+  // The rain warning is hidden by DisasterPH (e.g. older than 24 hours) but still on PAGASA's page: seen, not ended.
+  assert.equal(counts(await record([], [{ feed: "PAGASA", seen_at: t(13) }, { feed: "PAGASA_RAIN", seen_at: t(13) }], ["PAGASA:tc-ada", KEY])).ended, 0, "still shown on the pages: not ended");
   assert.equal(counts(await record([], [])).ended, 0, "not read: nothing ended");
-  const res = counts(await record([], [{ feed: "PAGASA", seen_at: t(15) }, { feed: "PAGASA_RAIN", seen_at: t(15) }], []));
-  assert.equal(res.ended, 1, "the cyclone bulletin only");
+  const res = counts(await record([], [{ feed: "PAGASA", seen_at: t(15) }, { feed: "PAGASA_RAIN", seen_at: t(15) }, { feed: "PHIVOLCS", seen_at: t(15) }], []));
+  assert.equal(res.ended, 2, "the cyclone bulletin and the rainfall warning");
   assert.equal((await rowsOf("PAGASA:tc-ada"))[0].ended_at.toISOString(), t(15));
-  assert.equal((await rowsOf(KEY)).at(-1).ended_at, null, "a rainfall warning is never ended by absence (DisasterPH's own age window can hide it)");
-  ok("a complete read no longer showing a cyclone bulletin ends it; still listed, or not read, ends nothing; rainfall warnings are never ended by absence");
+  assert.equal((await rowsOf(KEY)).at(-1).ended_at.toISOString(), t(15));
+  assert.equal((await rowsOf("PHIVOLCS:q1"))[0].ended_at, null, "earthquake bulletins are never ended");
+  ok("ended only when a complete read no longer shows the product (a product DisasterPH merely hides stays current); not read ends nothing; earthquake bulletins never end");
 }
 
 // 9. Recorded rows never change, and only old versions can be deleted
@@ -187,8 +191,10 @@ const V2 = "Serious FLOODING is expected in low lying areas.";
   let rain = { mode: "ok", hazard: V1 };
   S.pagasaRainFetchers.pages = async () => {
     if (rain.mode === "fail") throw new Error("PAGASA unreachable (fixture)");
-    const events = rain.mode === "none" ? [] : rainIncidents("slprsd", URL_SL, warning(rain.hazard), Date.now());
-    return { events, failedParts: rain.mode === "partial" ? ["rain:nlprsd"] : [], note: "fixture", weatherAdvisoryState: "none", weatherAdvisory: null };
+    // "hidden": still on PAGASA's page but not displayed by DisasterPH (e.g. past its 24-hour window).
+    const onPage = rain.mode !== "none";
+    const events = onPage && rain.mode !== "hidden" ? rainIncidents("slprsd", URL_SL, warning(rain.hazard), Date.now()) : [];
+    return { events, seenKeys: onPage ? [KEY] : [], failedParts: rain.mode === "partial" ? ["rain:nlprsd"] : [], note: "fixture", weatherAdvisoryState: "none", weatherAdvisory: null };
   };
   const warn = console.warn;
   const warnings = [];
@@ -216,11 +222,15 @@ const V2 = "Serious FLOODING is expected in low lying areas.";
     assert.equal((await current("PAGASA:tc-ada"))[0].ended_at, null, "PAGASA failed: the cyclone bulletin is not ended");
 
     tc = { mode: "none" };
-    rain = { mode: "none" };
+    rain = { mode: "hidden" };
     await run();
     assert.ok((await current("PAGASA:tc-ada"))[0].ended_at, "complete read, no cyclone: ended");
-    assert.equal((await current(KEY))[0].ended_at, null, "rainfall warning not ended by absence");
-    ok("refresh: complete read records (first seen = time of the read); failed or partial read records and ends nothing; a complete read without the cyclone ends it");
+    assert.equal((await current(KEY))[0].ended_at, null, "rainfall warning hidden by DisasterPH but still on PAGASA's page: not ended");
+
+    rain = { mode: "none" };
+    await run();
+    assert.ok((await current(KEY))[0].ended_at, "PAGASA's page no longer has it: ended");
+    ok("refresh: complete read records (first seen = time of the read); failed or partial read records and ends nothing; a product ends only when the agency page no longer shows it (not when DisasterPH merely hides it)");
 
     // Write failure: the snapshot is still saved.
     await db.exec("alter function public.record_advisory_versions(jsonb, jsonb, jsonb) rename to record_advisory_versions_off");

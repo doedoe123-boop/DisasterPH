@@ -312,6 +312,8 @@ export interface VolcanoFetchResult {
   note: string;
   /** A monitored volcano's daily bulletin could not be read (its details are missing). */
   uncertain?: boolean;
+  /** Volcanoes PHIVOLCS lists at Alert Level 1 or above (product keys), for advisory records. */
+  seenKeys?: string[];
 }
 
 export async function fetchPhivolcsVolcanoes(): Promise<VolcanoFetchResult> {
@@ -364,5 +366,10 @@ export async function fetchPhivolcsVolcanoes(): Promise<VolcanoFetchResult> {
   ].filter(Boolean).join(" ");
   const advised = Object.entries(advisories).filter(([, a]) => a).map(([code]) => statuses.find((x) => x.code === code)?.name ?? code);
   const fullNote = advised.length ? `${note} Advisory: ${advised.join(", ")}.` : note;
-  return { events: volcanoIncidents(statuses, bulletins, fetchedAt, Date.now(), advisories), note: fullNote, uncertain: problems.length > 0 };
+  return {
+    events: volcanoIncidents(statuses, bulletins, fetchedAt, Date.now(), advisories),
+    note: fullNote,
+    uncertain: problems.length > 0,
+    seenKeys: statuses.filter((s) => s.level >= 1).map((s) => `PHIVOLCS:volcano-${s.code}`),
+  };
 }

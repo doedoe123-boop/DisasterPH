@@ -503,6 +503,18 @@ export function rainIncidents(pageKey: string, url: string, product: RainProduct
   }];
 }
 
+/** One product per basin ("basin-agusan"). */
+export function basinExternalId(name: string): string {
+  return `basin-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+}
+
+/** Product keys of a PRSD page's product: each warning level, or the advisory. */
+export function rainProductKeys(pageKey: string, product: RainProduct): string[] {
+  return product.kind === "warning" && product.levels.length
+    ? product.levels.map((l) => `PAGASA:rain-${pageKey}-${l.level.toLowerCase()}`)
+    : [`PAGASA:rain-${pageKey}-advisory`];
+}
+
 /** Events for river basins and dam sub-basins whose status is not "Non-Flood Watch". */
 export function basinIncidents(
   rows: BasinStatus[],
@@ -515,8 +527,7 @@ export function basinIncidents(
     const provinces = BASIN_PROVINCES[row.name];
     const where = provinces ? placeOf(provinces.flatMap((p) => findProvinces(p).slice(0, 1))) : null;
     if (!where) return [];
-    const slug = row.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    const ext = `basin-${slug}`;
+    const ext = basinExternalId(row.name);
     const page = pages.get(row.name);
     const label = /sub-basin/i.test(row.name) ? row.name : `${row.name} River Basin`;
     // Without an issue time: the first time this status was seen.
@@ -566,6 +577,11 @@ export interface RainFetchResult {
   note: string;
   /** Parts that could not be read: their last known events are kept. */
   failedParts: string[];
+  /**
+   * Products the pages still show (product keys), also those DisasterPH does
+   * not display (older than 24 hours, or no province matched), for advisory records.
+   */
+  seenKeys: string[];
   weatherAdvisory: WeatherAdvisory | null;
   weatherAdvisoryState: RainPageState;
 }
@@ -583,6 +599,7 @@ export async function fetchPagasaRainFlood(previous: Incident[] = [], now = Date
   const events: Incident[] = [];
   const failedParts: string[] = [];
   const notes: string[] = [];
+  const seenKeys: string[] = [];
 
   regional.forEach((r, i) => {
     const page = PRSD_PAGES[i];
@@ -597,6 +614,7 @@ export async function fetchPagasaRainFlood(previous: Incident[] = [], now = Date
       return;
     }
     if (product) {
+      seenKeys.push(...rainProductKeys(page.key, product));
       const made = rainIncidents(page.key, page.url, product, now);
       events.push(...made);
       notes.push(`${officeLabel(product.office, page.key)}: ${product.kind === "warning" ? "Heavy Rainfall Warning" : "Rainfall Advisory"} No. ${product.number ?? "?"}`);
@@ -607,6 +625,7 @@ export async function fetchPagasaRainFlood(previous: Incident[] = [], now = Date
     try {
       const rows = parseBasins(flood.h);
       const active = rows.filter((r) => !isNormalBasinStatus(r.status));
+      for (const r of active) seenKeys.push(`PAGASA:${basinExternalId(r.name)}`, `PAGASA:${basinExternalId(r.name)}:bulletin`);
       const pages = new Map<string, BasinPage>();
       // Basin pages (not the PDF bulletins) carry an issue time and forecasts.
       await Promise.allSettled(
@@ -637,6 +656,7 @@ export async function fetchPagasaRainFlood(previous: Incident[] = [], now = Date
     events,
     note: notes.length ? notes.join(". ") + "." : "No PAGASA heavy rainfall warning, rainfall advisory, river basin flood watch or weather advisory.",
     failedParts,
+    seenKeys,
     weatherAdvisory,
     weatherAdvisoryState,
   };

@@ -250,8 +250,26 @@ export function lastFetchOf(source: string): number {
 }
 
 /** Test helper: forget everything. */
+/**
+ * Products each source's page still shows on its latest successful read,
+ * including ones DisasterPH does not display (past its age windows, or with
+ * no province matched). Advisory records use them so that only the agency
+ * dropping a product ends it (src/lib/advisories/recorder.ts). Not saved in
+ * the snapshot: used in the same run that fetched them.
+ */
+const seenProductKeys = new Map<string, string[]>();
+
+export function setSeenProductKeys(feed: string, keys: string[]): void {
+  seenProductKeys.set(feed, [...new Set(keys)]);
+}
+
+export function getSeenProductKeys(feed: string): string[] {
+  return seenProductKeys.get(feed) ?? [];
+}
+
 export function resetStore(): void {
   incidents.clear();
+  seenProductKeys.clear();
   sourceHealth.clear();
   fetchLogs = [];
   tsunamiInfos = [];

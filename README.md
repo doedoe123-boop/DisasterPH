@@ -101,7 +101,7 @@ src/
     map-*.ts           map layers, camera rules, panels
     i18n.ts            English and Filipino text
   data/                region, province and town data (see LICENSE file)
-supabase/              SQL migrations (001 to 007)
+supabase/              SQL migrations (001 to 008)
 tests/                 unit tests; tests/integration for the integration suites
 docs/                  operations notes, audit and plans
 scripts/               build scripts for the boundary data
