@@ -30,11 +30,23 @@ export interface RateLimitResult {
   store: "database" | "memory";
 }
 
-/** The client's IP as the platform reports it (Vercel sets x-forwarded-for). */
-export function clientIp(request: NextRequest | Request): string {
+/**
+ * The client's IP.
+ *
+ * On Vercel: the `x-real-ip` header, which Vercel's edge sets to the client's
+ * address. This is exactly what `ipAddress()` from @vercel/functions returns
+ * (headers.js: `headers.get("x-real-ip")`); read here directly to avoid that
+ * package's dependencies. A client-sent `x-forwarded-for` is never used there.
+ *
+ * Elsewhere (local development, `next start`): the first `x-forwarded-for`
+ * entry, then `x-real-ip`. These headers are not trustworthy without a proxy
+ * that sets them, which is fine for development only.
+ */
+export function clientIp(request: NextRequest | Request, onVercel: boolean = process.env.VERCEL === "1"): string {
+  if (onVercel) return request.headers.get("x-real-ip")?.trim() || "unknown";
   return (
     request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-    request.headers.get("x-real-ip") ||
+    request.headers.get("x-real-ip")?.trim() ||
     "unknown"
   );
 }
