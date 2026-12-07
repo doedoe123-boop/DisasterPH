@@ -71,8 +71,28 @@ export function StaffSignIn({ configured, supabaseUrl, anonKey }: { configured: 
       return;
     }
     await sb.auth.signOut({ scope: "local" });
-    setStep({ kind: "message", text: res.status === 403 ? copy.notStaff : copy.failed });
+    setStep({
+      kind: "message",
+      text: body.error === "mfa_pending_approval" ? copy.mfaPending : res.status === 403 ? copy.notStaff : copy.failed,
+    });
   }
+
+  /** Leave the authenticator step: end the Supabase session in this browser. */
+  async function cancel() {
+    if (client) await client.auth.signOut({ scope: "local" }).catch(() => {});
+    setCode("");
+    setStep({ kind: "email" });
+  }
+
+  // Leaving the page mid-way (authenticator step not finished): no Supabase session stays behind.
+  useEffect(() => {
+    if (!client || step.kind !== "mfa") return;
+    const leave = () => {
+      void client.auth.signOut({ scope: "local" });
+    };
+    window.addEventListener("pagehide", leave);
+    return () => window.removeEventListener("pagehide", leave);
+  }, [client, step.kind]);
 
   /** Admins: a code from the authenticator app; set one up first if there is none. */
   async function startMfa(sb: SupabaseClient) {
@@ -178,6 +198,13 @@ export function StaffSignIn({ configured, supabaseUrl, anonKey }: { configured: 
           </label>
           <button className={BUTTON} type="submit" disabled={busy}>
             {copy.verify}
+          </button>{" "}
+          <button
+            type="button"
+            onClick={cancel}
+            className="inline-flex min-h-11 items-center rounded-lg border border-overlay/20 px-4 text-[14px] font-semibold transition hover:bg-overlay/8"
+          >
+            {copy.cancel}
           </button>
         </form>
       ) : (

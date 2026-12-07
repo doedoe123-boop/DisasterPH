@@ -12,15 +12,16 @@
 --   deleted, so the audit log keeps resolving. session_version: raising it
 --   ends every DisasterPH session of that person ("sign out everywhere").
 -- * audit_log: append-only record of staff actions (sign-ins, moderation,
---   later brief reviews). It cannot be updated or deleted.
+--   later brief reviews). It cannot be updated or deleted. actor_user_id is
+--   set only for staff; a refused sign-in keeps the Supabase user id in
+--   target_id, so it never blocks deleting that Supabase user.
 -- * community_reports.moderated_by_user: the person who moderated a report
 --   (used from F2 PR 2; the old "Moderator" label stays for older rows).
 -- * Server-only, like the other tables.
 --
--- First admin (after inviting yourself in Supabase: Authentication > Users >
--- Invite user, and signing in once):
---   insert into public.staff_members (user_id, display_name, role)
---   select id, 'Your name', 'admin' from auth.users where email = 'you@example.com';
+-- First admin: see docs/operations/staff-sign-in.md (Supabase settings, then
+-- invite yourself, add your staff row, set up your authenticator, and approve
+-- its factor id from the audit log).
 
 begin;
 
@@ -30,6 +31,9 @@ create table if not exists public.staff_members (
   role text not null check (role in ('reviewer', 'moderator', 'admin')),
   active boolean not null default true,
   session_version integer not null default 1 check (session_version >= 1),
+  -- Admins: the one authenticator (Supabase TOTP factor id) approved for them.
+  -- A factor set up but not approved here never gives admin access.
+  mfa_factor_id uuid,
   created_at timestamptz not null default now(),
   created_by uuid references auth.users (id) on delete restrict,
   deactivated_at timestamptz,
@@ -49,6 +53,7 @@ create table if not exists public.audit_log (
   actor_role text check (actor_role is null or actor_role in ('reviewer', 'moderator', 'admin')),
   action text not null check (action in (
     'staff.signed_in', 'staff.signed_out', 'staff.sign_in_refused',
+    'staff.mfa_enrolled', 'staff.mfa_approved',
     'staff.invited', 'staff.role_changed', 'staff.deactivated', 'staff.reactivated', 'staff.sessions_ended',
     'report.approved', 'report.rejected', 'report.deleted',
     'brief.reviewed', 'brief.published', 'brief.rejected'

@@ -67,6 +67,8 @@ export type AuditAction =
   | "staff.signed_in"
   | "staff.signed_out"
   | "staff.sign_in_refused"
+  | "staff.mfa_enrolled"
+  | "staff.mfa_approved"
   | "staff.invited"
   | "staff.role_changed"
   | "staff.deactivated"

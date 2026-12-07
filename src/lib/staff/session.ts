@@ -25,7 +25,11 @@ export function isStaffRole(value: unknown): value is StaffRole {
   return value === "reviewer" || value === "moderator" || value === "admin";
 }
 
-export const STAFF_COOKIE = "disasterph_staff";
+/**
+ * In production the __Host- prefix: the browser accepts the cookie only if it
+ * is Secure, has no Domain and Path=/, so no other subdomain can set it.
+ */
+export const STAFF_COOKIE = process.env.NODE_ENV === "production" ? "__Host-disasterph_staff" : "disasterph_staff";
 export const STAFF_SESSION_TTL_SECONDS = 8 * 60 * 60;
 export const MIN_STAFF_SESSION_SECRET_LENGTH = 32;
 const CONTEXT = "disasterph-staff-session:v1";

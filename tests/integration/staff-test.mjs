@@ -18,11 +18,20 @@ for (const [name, id] of Object.entries(ids)) await db.query("insert into auth.u
 await db.query(`insert into public.staff_members (user_id, display_name, role, active, deactivated_at) values
   ($1, 'Rita Reviewer', 'reviewer', true, null), ($2, 'Mo Moderator', 'moderator', true, null),
   ($3, 'Ada Admin', 'admin', true, null), ($4, 'Ina Inactive', 'reviewer', false, now())`, [ids.reviewer, ids.moderator, ids.admin, ids.inactive]);
-const token = (who, aal = "aal1") => {
+const token = (who, aal = "aal1", extra = {}) => {
   const jwt = `fixture-${who}-${aal}-${randomBytes(8).toString("hex")}`;
-  globalThis.__claims[jwt] = { sub: ids[who], aud: "authenticated", aal };
+  globalThis.__claims[jwt] = {
+    sub: ids[who], aud: "authenticated", role: "authenticated", aal, iat: Math.floor(Date.now() / 1000),
+    amr: aal === "aal2" ? [{ method: "otp", timestamp: 1 }, { method: "totp", timestamp: 2 }] : [{ method: "otp", timestamp: 1 }],
+    ...extra,
+  };
   return jwt;
 };
+globalThis.__claims ??= {};
+globalThis.__factors ??= {};
+globalThis.__revoked ??= new Set();
+const FACTOR = randomUUID();
+globalThis.__factors[ids.admin] = [{ id: FACTOR, factor_type: "totp", status: "verified" }];
 
 // 1. Tables are server-only; the audit log is append-only
 {
@@ -83,7 +92,8 @@ let adminCookie;
   const inactive = await call(route.POST(req("POST", { body: { accessToken: token("inactive") } })));
   assert.equal(inactive.status, 403);
   const refused = await audits("staff.sign_in_refused");
-  assert.deepEqual(refused.map((a) => [a.actor_user_id, a.details.reason]), [[ids.outsider, "not_staff"], [ids.inactive, "inactive"]]);
+  assert.deepEqual(refused.map((a) => [a.actor_user_id, a.target_id, a.details.reason]), [[null, ids.outsider, "not_staff"], [null, ids.inactive, "inactive"]], "the user id is kept without a foreign key");
+  assert.equal((await db.query("delete from auth.users where id = $1", [ids.outsider]).then(() => "deleted")), "deleted", "a refused user can still be deleted from Supabase Auth");
 
   const reviewer = await call(route.POST(req("POST", { body: { accessToken: token("reviewer") } })));
   assert.equal(reviewer.status, 200);
@@ -96,13 +106,42 @@ let adminCookie;
 
   const adminNoMfa = await call(route.POST(req("POST", { body: { accessToken: token("admin", "aal1") } })));
   assert.deepEqual([adminNoMfa.status, adminNoMfa.json.error, adminNoMfa.cookie], [403, "mfa_required", null]);
+  const otherMethod = await call(route.POST(req("POST", { body: { accessToken: token("admin", "aal2", { amr: [{ method: "phone" }] }) } })));
+  assert.equal(otherMethod.json.error, "mfa_required", "aal2 without an authenticator-app code is not enough");
+
+  // First set-up: recorded, refused until the factor is approved (pinned).
+  const pending = await call(route.POST(req("POST", { body: { accessToken: token("admin", "aal2") } })));
+  assert.deepEqual([pending.status, pending.json.error, pending.cookie], [403, "mfa_pending_approval", null]);
+  assert.equal((await audits("staff.mfa_enrolled")).at(-1).target_id, FACTOR);
+  await db.query("update public.staff_members set mfa_factor_id = $1 where user_id = $2", [FACTOR, ids.admin]);
   const admin = await call(route.POST(req("POST", { body: { accessToken: token("admin", "aal2") } })));
   assert.equal(admin.status, 200);
   adminCookie = admin.cookie;
 
+  // Someone adds a second authenticator: refused until approved.
+  globalThis.__factors[ids.admin] = [{ id: FACTOR, factor_type: "totp", status: "verified" }, { id: randomUUID(), factor_type: "totp", status: "verified" }];
+  const extra = await call(route.POST(req("POST", { body: { accessToken: token("admin", "aal2") } })));
+  assert.deepEqual([extra.status, extra.json.error], [403, "mfa_pending_approval"]);
+  globalThis.__factors[ids.admin] = [{ id: FACTOR, factor_type: "totp", status: "verified" }];
+
   const signedIn = await audits("staff.signed_in");
   assert.deepEqual(signedIn.slice(-2).map((a) => [a.actor_name, a.actor_role, a.details.aal]), [["Rita Reviewer", "reviewer", "aal1"], ["Ada Admin", "admin", "aal2"]]);
-  ok("sign-in: cross-origin, unverifiable or missing tokens refused; non-staff and inactive refused (and audited); reviewer gets an HttpOnly SameSite=Strict session; admin needs the authenticator app (aal2); sign-ins audited");
+  ok("sign-in: cross-origin, unverifiable or missing tokens refused; non-staff and inactive refused (audited, user still deletable); reviewer gets an HttpOnly SameSite=Strict session; admin needs an authenticator-app code from the one approved factor (a new or extra factor waits for approval); sign-ins audited");
+}
+
+// 2b. Token checks: anonymous, wrong role, old, signed out, or throwing
+{
+  const statusOf = async (jwt) => (await call(route.POST(req("POST", { body: { accessToken: jwt } })))).status;
+  assert.equal(await statusOf(token("moderator", "aal1", { is_anonymous: true })), 401, "anonymous sign-in");
+  assert.equal(await statusOf(token("moderator", "aal1", { role: "service_role" })), 401, "not a user token");
+  assert.equal(await statusOf(token("moderator", "aal1", { iat: Math.floor(Date.now() / 1000) - 20 * 60 })), 401, "issued 20 minutes ago");
+  const ended = token("moderator");
+  globalThis.__revoked.add(ended);
+  assert.equal(await statusOf(ended), 401, "Supabase session already signed out");
+  const throwing = "fixture-throwing-token-value";
+  globalThis.__claims[throwing] = "throw";
+  assert.equal(await statusOf(throwing), 401, "a token that makes verification throw: a clean 401, not a 500");
+  ok("tokens refused: anonymous, not a user token, older than 10 minutes, Supabase session ended, or verification throwing (401, not 500)");
 }
 
 // 3. Every request re-checks the person: roles, deactivation, sign out everywhere

@@ -755,6 +755,8 @@ export const copy = {
       mfaChallengeIntro: "Type the 6-digit code from your authenticator app.",
       mfaCodeLabel: "6-digit code",
       verify: "Verify",
+      cancel: "Cancel",
+      mfaPending: "Your authenticator app is set up. Another admin must approve it before you can sign in as an admin.",
       notStaff: "This account does not have staff access.",
       failed: "Sign-in did not work. Please request a new link.",
       notConfigured: "Staff sign-in is not set up on this site.",
@@ -1475,6 +1477,8 @@ export const copy = {
       mfaChallengeIntro: "I-type ang 6-digit na code mula sa iyong authenticator app.", // NEEDS NATIVE REVIEW
       mfaCodeLabel: "6-digit na code", // NEEDS NATIVE REVIEW
       verify: "I-verify", // NEEDS NATIVE REVIEW
+      cancel: "Kanselahin", // NEEDS NATIVE REVIEW
+      mfaPending: "Naka-set up na ang iyong authenticator app. Kailangan itong aprubahan ng isa pang admin bago ka makapag-sign in bilang admin.", // NEEDS NATIVE REVIEW
       notStaff: "Walang staff access ang account na ito.", // NEEDS NATIVE REVIEW
       failed: "Hindi gumana ang pag-sign in. Humingi ng bagong link.", // NEEDS NATIVE REVIEW
       notConfigured: "Hindi pa naka-set up ang pag-sign in ng kawani sa site na ito.", // NEEDS NATIVE REVIEW
