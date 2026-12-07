@@ -56,7 +56,9 @@ ok("day style: OpenFreeMap Positron (free, no key); night unchanged");
 
 // 4. Service worker: outline precached and served, font files kept, nothing else from OpenFreeMap
 const sw = src("public/sw.js");
-assert.match(sw, /SHELL_CACHE = "disasterph-shell-v4"/, "shell cache version bumped so the outline is fetched");
+// v4 added the outline to the shell cache; later versions keep it.
+const shellVersion = Number(sw.match(/SHELL_CACHE = "disasterph-shell-v(\d+)"/)?.[1]);
+assert.ok(shellVersion >= 4, "shell cache version bumped so the outline is fetched");
 assert.match(sw, /MAP_OUTLINE_URL = "\/map\/ph-outline\.json"/);
 assert.match(sw, /OFFLINE_URL,\s*MAP_OUTLINE_URL,\s*\]/);
 assert.match(sw, /url\.hostname === GLYPH_HOST && url\.pathname\.startsWith\("\/fonts\/"\) && url\.pathname\.endsWith\("\.pbf"\)/);
