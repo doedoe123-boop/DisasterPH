@@ -1,5 +1,6 @@
 import { authorizeCron } from "@/lib/push-dispatch-auth";
 import { refreshTsunamiNow } from "@/lib/ingest/scheduler";
+import { advisoryRecorder } from "@/lib/advisories/recorder";
 import { getIncidents, getSourceHealth } from "@/lib/ingest/store";
 import { dispatchPushAlert, pushConfigured } from "@/lib/push-sender";
 import { claimPushKey, releasePushKey } from "@/lib/push-sent-store";
@@ -63,6 +64,7 @@ async function run(request: Request) {
   const auth = authorizeCron(request.headers.get("authorization"));
   if (!auth.ok) return json({ error: auth.error, message: auth.message }, auth.status);
 
+  const checkStart = Date.now();
   await refreshTsunamiNow();
   const source = getSourceHealth().find((s) => s.source === "PHIVOLCS_TSUNAMI");
   const inEffect = getIncidents().filter((i) => i.event_type === "tsunami");
@@ -70,7 +72,7 @@ async function run(request: Request) {
 
   const pushOn = pushConfigured();
   const telegramOn = telegramConfigured();
-  return json({
+  const body = {
     source: source ? { healthy: source.status === "healthy", notes: source.notes } : null,
     inEffect: inEffect.length,
     wouldSend: alerts.length,
@@ -78,7 +80,12 @@ async function run(request: Request) {
     pushed: pushOn ? await webPush(alerts) : [],
     telegram: telegramOn ? "on" : "not_configured",
     posted: telegramOn ? await telegram(alerts) : [],
-  });
+  };
+  // Record tsunami bulletin versions every minute (a short-lived bulletin is
+  // not missed between 3-minute refreshes). After the alerts are sent, so a
+  // slow database never delays them; a failure is logged, not returned.
+  await advisoryRecorder.run(checkStart, ["PHIVOLCS_TSUNAMI"]);
+  return json(body);
 }
 
 export async function GET(request: Request) {
