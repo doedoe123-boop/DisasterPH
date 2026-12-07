@@ -35,5 +35,7 @@ jobs:
         run: npx tsc --noEmit
       - name: Unit tests
         run: npm test
+      - name: Integration tests (saved fixtures, no network)
+        run: npm run test:integration
       - name: Build
         run: npm run build
