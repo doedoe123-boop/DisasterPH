@@ -13,7 +13,7 @@ import {
   parsePreferences,
   parseSubscription,
 } from "@/lib/push-subscription-validation";
-import { rateLimit } from "@/lib/rate-limit";
+import { checkRateLimit, clientIp } from "@/lib/rate-limit";
 import { readJsonWithLimit } from "@/lib/read-limited-body";
 
 export const dynamic = "force-dynamic";
@@ -41,11 +41,7 @@ async function readBody(
   request: NextRequest,
   bucket: string,
 ): Promise<{ body: Record<string, unknown> } | { response: Response }> {
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
-    request.headers.get("x-real-ip") ??
-    "unknown";
-  const rl = rateLimit(`push-subscriptions:${bucket}:${ip}`, {
+  const rl = await checkRateLimit(`push-subscriptions:${bucket}`, clientIp(request), {
     maxRequests: 20,
     windowMs: 10 * 60 * 1000,
   });
