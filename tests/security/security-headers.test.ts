@@ -41,3 +41,12 @@ describe("Content Security Policy", () => {
     expect(h["Permissions-Policy"]).toContain("camera=()");
   });
 });
+
+describe("Content Security Policy: Supabase Auth for staff sign-in", () => {
+  it("adds the Supabase project origin to connect-src, https only", () => {
+    const csp = contentSecurityPolicy({ supabaseUrl: "https://abcd.supabase.co" });
+    expect(directive(csp, "connect-src")).toBe("connect-src 'self' https://tiles.openfreemap.org https://abcd.supabase.co");
+    expect(directive(contentSecurityPolicy({ supabaseUrl: "http://abcd.supabase.co" }), "connect-src")).toBe("connect-src 'self' https://tiles.openfreemap.org");
+    expect(directive(contentSecurityPolicy({}), "connect-src")).toBe("connect-src 'self' https://tiles.openfreemap.org");
+  });
+});

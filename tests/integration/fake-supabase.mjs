@@ -55,5 +55,26 @@ async function runRpc(fn, args) {
     return { data: rows, error: null };
   } catch (e) { return { data: null, error: { message: e.message, code: e.code } }; }
 }
-export function getSupabaseAdmin() { return { from: (t) => new Query(t), rpc }; }
+// supabase-js auth.getClaims(jwt): claims the test registered for a token, else an error.
+globalThis.__claims ??= {};
+// supabase-js auth: getClaims(jwt) gives the claims a test registered for a token
+// (a value of "throw" makes it throw, as auth-js does for some bad tokens);
+// getUser(jwt) fails once the token is in __revoked (Supabase session ended);
+// admin.mfa.listFactors({ userId }) gives __factors[userId].
+globalThis.__revoked ??= new Set();
+globalThis.__factors ??= {};
+const auth = {
+  async getClaims(jwt) {
+    const claims = globalThis.__claims[jwt];
+    if (claims === "throw") throw new Error("jwt expired");
+    return claims ? { data: { claims }, error: null } : { data: null, error: { message: "invalid JWT" } };
+  },
+  async getUser(jwt) {
+    const claims = globalThis.__claims[jwt];
+    if (!claims || claims === "throw" || globalThis.__revoked.has(jwt)) return { data: { user: null }, error: { message: "session not found" } };
+    return { data: { user: { id: claims.sub } }, error: null };
+  },
+  admin: { mfa: { async listFactors({ userId }) { return { data: { factors: globalThis.__factors[userId] ?? [] }, error: null }; } } },
+};
+export function getSupabaseAdmin() { return { from: (t) => new Query(t), rpc, auth }; }
 export function getSupabase() { throw new Error("anon Supabase client must not be used by report routes"); }
